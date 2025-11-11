@@ -35,6 +35,8 @@ export default class Player extends SaveableObject {
     projectiles = []
     xpOrbs = []
 
+    animations = []
+
     load(data) {
         this.health = data.health ? OmegaNum.fromObject(data.health) : OmegaNum(0);
         this.level = data.level || 1;
@@ -219,6 +221,13 @@ export default class Player extends SaveableObject {
             if (!(spell.level > 0)) continue;
             spell.tick(delta);
         }
+        let animationsToRemove = [];
+        for (let animation of this.animations) {
+            if (animation.tick(delta)) animationsToRemove.push(animation);
+        }
+        for (let animation of animationsToRemove) {
+            this.animations.splice(this.animations.indexOf(animation), 1);
+        }
         this.spawnTick(delta);
         this.moveTick(delta);
     }
@@ -362,8 +371,14 @@ export default class Player extends SaveableObject {
         }
 
         renderChoiceMenu(pickedSpells.map(spellKey => {
+            let titleWrapperBegin = ""
+            let titleWrapperEnd = ""
+            if (this.spells[spellKey].level > 0) {
+                titleWrapperBegin = "<span style='color: blue'>";
+                titleWrapperEnd = "</span>";
+            }
             return {
-                title: this.spells[spellKey].name,
+                title: titleWrapperBegin+this.spells[spellKey].name+" (Lvl. "+this.spells[spellKey].level+" -> "+(this.spells[spellKey].level+1)+")"+titleWrapperEnd,
                 description: this.spells[spellKey].getLevelAttributeImprovements(this.spells[spellKey].level+1).map(attributeImprovement => attributeImprovement.format(this.attributes,true)).join("\n"),
                 onClick: () => {
                     this.spells[spellKey].level++;
@@ -387,6 +402,10 @@ export default class Player extends SaveableObject {
         return this.health.gt(0);
     }
 
+    startAnimation(animation) {
+        this.animations.push(animation);
+    }
+
     render(ctx) {
         for (let xpOrb of this.xpOrbs) {
             xpOrb.render(ctx);
@@ -399,6 +418,9 @@ export default class Player extends SaveableObject {
         }
         for (let spell of Object.values(this.spells)) {
             spell.render(ctx);
+        }
+        for (let animation of this.animations) {
+            animation.render(ctx);
         }
 
         Rendering.renderCircle(ctx, this.getPositionOnScreen(this.position), this.attributes.getValue(["size"]), Constants.playerColor);

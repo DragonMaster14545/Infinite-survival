@@ -157,14 +157,16 @@ export default class Enemy extends SaveableObject {
             this.position.y += (dy / distance) * speed * delta/1000
         }
 
-        let effectsRemoved = false;
+        let effectsToRemove = [];
         for (let effect of this.effects) {
             if (effect.tick(delta, this)) {
-                this.effects.splice(this.effects.indexOf(effect), 1);
-                effectsRemoved = true;
+                effectsToRemove.push(effect);
             }
         }
-        if (effectsRemoved) {
+        for (let effect of effectsToRemove) {
+            this.effects.splice(this.effects.indexOf(effect), 1);
+        }
+        if (effectsToRemove.length > 0) {
             this.attributes.recollect();
         }
 

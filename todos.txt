@@ -5,9 +5,15 @@ Actual Content and making the game fun
     - Vision range
     - Evasion
     - On spells:
-        - Aoe range
+        - Aoe range, use animations system
         - Aoe damage multiplier
-        - Add a small animations system, use for aoes
+        - Bounce count
+        - Can aoe on pierce
+        - Can aoe on bounce
+        - Knockback
+        - Life steal
+    - Healing efficiencey (Multiplies all healing, hp regen, life steal)
+    - Damage reflection
 - More spells:
     - Active:
         - Magic bolt, normal projectile
