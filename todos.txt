@@ -1,19 +1,4 @@
 Actual Content and making the game fun
-- More attributes:
-    - Hp regen
-    - Armor
-    - Vision range
-    - Evasion
-    - On spells:
-        - Aoe range, use animations system
-        - Aoe damage multiplier
-        - Bounce count
-        - Can aoe on pierce
-        - Can aoe on bounce
-        - Knockback
-        - Life steal
-    - Healing efficiencey (Multiplies all healing, hp regen, life steal)
-    - Damage reflection
 - More spells:
     - Active:
         - Magic bolt, normal projectile

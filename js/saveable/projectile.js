@@ -3,17 +3,23 @@ import Globals from "../globals.js";
 import Enemy from "./enemy.js";
 import Collisions from "../utils/collisions.js";
 import Rendering from "../utils/rendering.js";
+import Explosion from "./animations/explosion.js";
+import OmegaNum from "../lib/OmegaNum.js";
 
 export default class Projectile extends SaveableObject {
     durabilityUsed = 0;
     piercingUsed = 0;
+    bouncesUsed = 0;
     position = {x: 0, y: 0};
     direction = {x: 0, y: 0};
     spellId = "";
 
+    justHit = null;
+
     load(data) {
         this.durabilityUsed = data.durabilityUsed || 0;
         this.piercingUsed = data.piercingUsed || 0;
+        this.bouncesUsed = data.bouncesUsed || 0;
         this.position = data.position || {x: 0, y: 0};
         this.direction = data.direction || {x: 0, y: 0};
         this.spellId = data.spellId || "";
@@ -24,6 +30,7 @@ export default class Projectile extends SaveableObject {
         return {
             durabilityUsed: this.durabilityUsed,
             piercingUsed: this.piercingUsed,
+            bouncesUsed: this.bouncesUsed,
             position: this.position,
             direction: this.direction,
             spellId: this.spellId,
@@ -102,11 +109,46 @@ export default class Projectile extends SaveableObject {
         let collidingEnemies = this.getCollidingEnemies();
         if (collidingEnemies.length > 0) {
             for (let enemy of collidingEnemies) {
-                enemy.takeDamage(Globals.instance.player.spells[this.spellId].getDamage(), this.spellId);
+                if (this.justHit === enemy) continue;
+                this.justHit = enemy;
+
+                const damage = Globals.instance.player.spells[this.spellId].getDamage();
+                enemy.takeDamage(damage, this.spellId);
+                const knockback = Globals.instance.player.attributes.getValue(["spellStats", this.spellId, "projectileKnockback"])
+                if (knockback > 0) {
+                    const enemyMovement = enemy.getMovement();
+                    enemy.position.x += enemyMovement.x * knockback;
+                    enemy.position.y += enemyMovement.y * knockback;
+                }
+                const lifeSteal = Globals.instance.player.attributes.getValue(["spellStats", this.spellId, "projectileLifeSteal"])
+                if (lifeSteal > 0) {
+                    Globals.instance.player.heal(damage.mul(lifeSteal));
+                }
+
+                if (Globals.instance.player.attributes.getValue(["spellStats", this.spellId, "projectileBounceCount"]) > this.bouncesUsed) {
+                    this.bouncesUsed++;
+                    let nearestEnemies = Globals.instance.player.spells[this.spellId].getNearestEnemiesInRange(2,this.position);
+                    nearestEnemies = nearestEnemies.filter(nearestEnemy => nearestEnemy !== enemy);
+                    if (nearestEnemies.length > 0) {
+                        this.target(nearestEnemies[0]);
+                    }
+
+                    if (Globals.instance.player.attributes.getValue(["spellStats", this.spellId, "projectileCanAoeOnBounce"])) {
+                        this.triggerAoe([enemy]);
+                    }
+
+                    return;
+                }
+
                 this.piercingUsed++;
                 if (this.piercingUsed >= Globals.instance.player.attributes.getValue(["spellStats", this.spellId, "projectilePiercing"])) {
+                    this.triggerAoe([enemy]);
                     this.projectileDied();
                     return;
+                } else {
+                    if (Globals.instance.player.attributes.getValue(["spellStats", this.spellId, "projectileCanAoeOnPierce"])) {
+                        this.triggerAoe([enemy]);
+                    }
                 }
             }
         }
@@ -114,6 +156,32 @@ export default class Projectile extends SaveableObject {
 
     projectileDied() {
         Globals.instance.player.projectiles.splice(Globals.instance.player.projectiles.indexOf(this), 1);
+    }
+
+    triggerAoe(alreadyHit = []) {
+        const aoeRange = Globals.instance.player.attributes.getValue(["spellStats", this.spellId, "projectileAoeRange"])
+        if (aoeRange <= 0) return;
+        const aoeMultiplier = Globals.instance.player.attributes.getValue(["spellStats", this.spellId, "projectileAoeDamageMultiplier"])
+        const damage = Globals.instance.player.spells[this.spellId].getDamage().mul(aoeMultiplier)
+        const enemies = Globals.instance.player.enemies.filter(enemy => Collisions.isInRange({
+            x: this.position.x,
+            y: this.position.y,
+            range: aoeRange,
+        }, {
+            x: enemy.position.x,
+            y: enemy.position.y,
+        }));
+        for (let enemy of enemies) {
+            if (alreadyHit.includes(enemy)) continue;
+            enemy.takeDamage(damage, this.spellId);
+        }
+        Globals.instance.player.startAnimation(new Explosion().load({
+            startDuration: 0.25,
+            duration: 0.25,
+            position: this.position,
+            maxRadius: aoeRange,
+            color: "red",
+        }))
     }
 
     render(ctx) {

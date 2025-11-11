@@ -29,8 +29,9 @@ export async function startRound() {
         let delta = Date.now() - lastTickTime;
         lastTickTime = Date.now();
         if (Constants.gameSpeedMultiplier > 0) {
-            Globals.instance.player.timeRunning += delta*Constants.gameSpeedMultiplier;
-            tick(delta*Constants.gameSpeedMultiplier);
+            const newDelta = delta*Constants.gameSpeedMultiplier*Globals.instance.player.attributes.getValue(["speedMultiplier"]);
+            Globals.instance.player.timeRunning += newDelta;
+            tick(newDelta);
         }
 
         if (!Globals.instance.player.isAlive()) {
@@ -51,7 +52,8 @@ export function update() {
     canvas.width = canvas.clientWidth;
     canvas.height = canvas.clientHeight;
 
-    const VIRTUAL_WIDTH = 1000
+    const visionRange = Globals.instance.player.attributes.getValue(["visionRange"]);
+    const VIRTUAL_WIDTH = 1000 * visionRange;
     const scale = canvas.width / VIRTUAL_WIDTH
     const virtualHeight = canvas.height / scale
     ctx.setTransform(scale, 0, 0, scale, 0, 0)
@@ -59,7 +61,7 @@ export function update() {
     Globals.instance.virtualSize = {width: VIRTUAL_WIDTH, height: virtualHeight}
 
     ctx.fillStyle = "black";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, canvas.width / scale, canvas.height / scale);
 
     const playerPos = Globals.instance.player.position;
     const gridSnap = 50;

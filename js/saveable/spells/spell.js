@@ -33,9 +33,16 @@ export default class Spell extends SaveableObject {
             projectileSize: 1,
             projectileCount: 1,
             projectilePiercing: 1,
+            projectileBounceCount: 0,
             projectileDurability: 1,
             projectileIsHoming: false,
             projectileHomingForce: 1,
+            projectileAoeRange: 0,
+            projectileAoeDamageMultiplier: 0.1,
+            projectileCanAoeOnPierce: false,
+            projectileCanAoeOnBounce: false,
+            projectileKnockback: 0,
+            projectileLifeSteal: 0,
         }
     }
 

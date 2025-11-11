@@ -9,10 +9,10 @@ export default class ActiveSpell extends Spell {
     projectileColor = "black";
     elements = ["neutral"];
 
-    getEnemiesInRange() {
+    getEnemiesInRange(position = Globals.instance.player.position) {
         return Globals.instance.player.enemies.filter(enemy => Collisions.isInRange({
-            x: Globals.instance.player.position.x,
-            y: Globals.instance.player.position.y,
+            x: position.x,
+            y: position.y,
             range: Globals.instance.player.attributes.getValue(["spellStats", this.id, "range"]),
         }, {
             x: enemy.position.x,
@@ -20,10 +20,10 @@ export default class ActiveSpell extends Spell {
         }));
     }
 
-    getSortedEnemiesInRange() {
+    getSortedEnemiesInRange(position = Globals.instance.player.position) {
         const playerPos = {
-            x: Globals.instance.player.position.x,
-            y: Globals.instance.player.position.y,
+            x: position.x,
+            y: position.y,
         };
 
         return this.getEnemiesInRange().sort((a, b) => {
@@ -33,12 +33,12 @@ export default class ActiveSpell extends Spell {
         });
     }
 
-    getNearestEnemiesInRange(count) {
-        return this.getSortedEnemiesInRange().slice(0, count);
+    getNearestEnemiesInRange(count, position = Globals.instance.player.position) {
+        return this.getSortedEnemiesInRange(position).slice(0, count);
     }
 
-    getNearestEnemy() {
-        return this.getSortedEnemiesInRange(1)[0];
+    getNearestEnemy(position = Globals.instance.player.position) {
+        return this.getNearestEnemiesInRange(1, position)[0];
     }
 
     tick(delta) {

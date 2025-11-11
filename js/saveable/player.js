@@ -107,9 +107,16 @@ export default class Player extends SaveableObject {
             projectileSize: {baseValue: 5, name: "Projectile Size"},
             projectileCount: {baseValue: 1, name: "Projectile Count"},
             projectilePiercing: {baseValue: 1, name: "Projectile Piercing"},
+            projectileBounceCount: {baseValue: 1, name: "Projectile Bounce Count"},
             projectileDurability: {baseValue: 100, name: "Projectile Durability"},
             projectileIsHoming: {baseValue: false, name: "Projectile Is Homing"},
             projectileHomingForce: {baseValue: 1, name: "Projectile Homing Force"},
+            projectileAoeRange: {baseValue: 5, name: "Projectile Aoe Range"},
+            projectileAoeDamageMultiplier: {baseValue: 0.1, name: "Projectile Aoe Damage Multiplier"},
+            projectileCanAoeOnPierce: {baseValue: false, name: "Projectile Can Aoe On Pierce"},
+            projectileCanAoeOnBounce: {baseValue: false, name: "Projectile Can Aoe On Bounce"},
+            projectileKnockback: {baseValue: 0.1, name: "Projectile Knockback"},
+            projectileLifeSteal: {baseValue: 0.01, name: "Projectile Life Steal"},
         }
 
         let spellBaseStats = {}
@@ -141,6 +148,13 @@ export default class Player extends SaveableObject {
             attractionForce: {baseValue: 25, name: "Attraction Force"},
             levelUpOptionsChance: {baseValue: 3, name: "Level Up Options Chance"},
             levelUpOptionsChanceForOwned: {baseValue: 0.4, name: "Level Up Options Chance For Owned"},
+            healthRegeneration: {baseValue: OmegaNum(0), name: "Health Regeneration"},
+            healingEfficiency: {baseValue: 1, name: "Healing Efficiency"},
+            armor: {baseValue: OmegaNum(0), name: "Armor"},
+            evasion: {baseValue: 0, name: "Evasion"},
+            damageReflection: {baseValue: 0, name: "Damage Reflection"},
+            visionRange: {baseValue: 1, name: "Vision Range"},
+            speedMultiplier: {baseValue: 1, name: "Speed Multiplier"},
 
             spellBaseStats: {subAttributes: spellBaseStats, name: "Spell Base Stats"},
             spellStats: {subAttributes: spellStats, name: "Spell Stats"},
@@ -230,6 +244,8 @@ export default class Player extends SaveableObject {
         }
         this.spawnTick(delta);
         this.moveTick(delta);
+
+        this.heal(this.attributes.getValue(["healthRegeneration"]).mul(delta/1000));
     }
 
     spawnTick(delta) {
@@ -388,12 +404,33 @@ export default class Player extends SaveableObject {
         }));
     }
 
-    takeDamage(damage) {
+    takeDamage(damage,source,canEvade = false) {
+        if (canEvade && Math.random() < this.attributes.getValue(["evasion"])) {
+            return;
+        }
+        damage = damage.sub(this.attributes.getValue(["armor"]))
+        if (damage.lte(OmegaNum(0))) {
+            return;
+        }
+
+        const damageReflection = this.attributes.getValue(["damageReflection"])
+        if (damageReflection > 0 && source instanceof Enemy) {
+            source.takeDamage(damage.mul(damageReflection), "");
+        }
+
         this.health = this.health.sub(damage);
         this.stats.damageTaken = this.stats.damageTaken.add(damage);
         if (this.health.lte(0)) {
             this.died();
         }
+    }
+
+    heal(amount) {
+        if (amount.eq(OmegaNum(0))) return;
+        if (amount.gt(OmegaNum(0))) amount = amount.mul(this.attributes.getValue(["healingEfficiency"]))
+        this.health = this.health.add(amount);
+
+        if (this.health.gt(this.attributes.getValue(["maxHealth"]))) this.health = this.attributes.getValue(["maxHealth"])
     }
 
     died() {}

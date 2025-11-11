@@ -145,17 +145,30 @@ export default class Enemy extends SaveableObject {
         return instance;
     }
 
-    tick(delta) {
+    getMovement() {
         let player = Globals.instance.player;
         const dx = player.position.x - this.position.x
         const dy = player.position.y - this.position.y
 
         const distance = Math.hypot(dx, dy)
         if (distance > 0) {
-            const speed = this.attributes.getValue(["speed"])
-            this.position.x += (dx / distance) * speed * delta/1000
-            this.position.y += (dy / distance) * speed * delta/1000
+            return {
+                x: (dx / distance),
+                y: (dy / distance),
+            }
         }
+        return {
+            x: 0,
+            y: 0,
+        }
+    }
+
+    tick(delta) {
+        let player = Globals.instance.player;
+        const speed = this.attributes.getValue(["speed"])
+        const movement = this.getMovement();
+        this.position.x += movement.x * speed * delta/1000
+        this.position.y += movement.y * speed * delta/1000
 
         let effectsToRemove = [];
         for (let effect of this.effects) {
@@ -181,7 +194,7 @@ export default class Enemy extends SaveableObject {
             y:player.position.y,
             size:player.attributes.getValue(["size"]),
         })) {
-            player.takeDamage(this.attributes.getValue(["damage"]) * delta/1000);
+            player.takeDamage(OmegaNum(this.attributes.getValue(["damage"]) * delta/1000),this,true);
         }
     }
 
