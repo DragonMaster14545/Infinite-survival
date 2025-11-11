@@ -1,0 +1,413 @@
+import SaveableObject from "./saveable_object.js";
+import {Attributes, AttributeModifier} from "../logic/attributes.js";
+import Enemy from "./enemy.js";
+import Projectile from "./projectile.js";
+import Constants from "../constants.js";
+import Spell from "./spells/spell.js";
+import XpOrb from "./xp_orb.js";
+import Rendering from "../utils/rendering.js";
+import Globals from "../globals.js";
+import OmegaNum from "../lib/OmegaNum.js";
+import { renderChoiceMenu } from "../ui/ui.js";
+
+export default class Player extends SaveableObject {
+    /** @type Attributes */
+    attributes = null;
+
+    health = OmegaNum(0);
+    level = 1;
+    xp = OmegaNum(0);
+    maxXP = OmegaNum(10);
+    position = {x: 0, y: 0};
+    /** @type {Object<string, Spell>} */
+    spells = {}
+    timeRunning = 0;
+    stats = {
+        damageDealt: OmegaNum(0),
+        damageTaken: OmegaNum(0),
+        xpCollected: OmegaNum(0),
+        levelUpsReceived: 0,
+        enemiesKilled: 0,
+        projectilesShot: 0,
+    }
+
+    enemies = []
+    projectiles = []
+    xpOrbs = []
+
+    load(data) {
+        this.health = data.health ? OmegaNum.fromObject(data.health) : OmegaNum(0);
+        this.level = data.level || 1;
+        this.xp = data.xp ? OmegaNum.fromObject(data.xp) : OmegaNum(0);
+        this.maxXP = data.maxXP ? OmegaNum.fromObject(data.maxXP) : OmegaNum(10);
+        this.position = data.position || {x: 0, y: 0};
+        for (let key of Object.keys(Constants.SPELLS)) {
+            this.spells[key] = new Constants.SPELLS[key]().load((data.spells || {})[key] || {}, key);
+        }
+
+        this.enemies = (data.enemies || []).map(enemy => new Enemy().load(enemy));
+        this.projectiles = (data.projectiles || []).map(projectile => new Projectile().load(projectile));
+        this.xpOrbs = (data.xpOrbs || []).map(xpOrb => new XpOrb().load(xpOrb));
+        this.timeRunning = data.timeRunning || 0;
+        this.stats = {
+            damageDealt: data.stats?.damageDealt ? OmegaNum.fromObject(data.stats.damageDealt) : OmegaNum(0),
+            damageTaken: data.stats?.damageTaken ? OmegaNum.fromObject(data.stats.damageTaken) : OmegaNum(0),
+            xpCollected: data.stats?.xpCollected ? OmegaNum.fromObject(data.stats.xpCollected) : OmegaNum(0),
+            levelUpsReceived: data.stats?.levelUpsReceived || 0,
+            enemiesKilled: data.stats?.enemiesKilled || 0,
+            projectilesShot: data.stats?.projectilesShot || 0,
+        }
+
+        this.attributes = new Attributes(this);
+        this.attributes.recreate();
+
+        //TODO: Remove this, its temporary, just for testing
+        this.spells["magicMissile"].level = 1;
+        return this;
+    }
+
+    save() {
+        let spellsToSave = {}
+        for (let key of Object.keys(Constants.SPELLS)) {
+            spellsToSave[key] = this.spells[key].save();
+        }
+        return {
+            health: this.health.toJSON(),
+            level: this.level,
+            xp: this.xp.toJSON(),
+            maxXP: this.maxXP.toJSON(),
+            position: this.position,
+            spells: spellsToSave,
+            enemies: this.enemies.map(enemy => enemy.save()),
+            projectiles: this.projectiles.map(projectile => projectile.save()),
+            xpOrbs: this.xpOrbs.map(xpOrb => xpOrb.save()),
+            timeRunning: this.timeRunning,
+            stats: {
+                damageDealt: this.stats.damageDealt.toJSON(),
+                damageTaken: this.stats.damageTaken.toJSON(),
+                xpCollected: this.stats.xpCollected.toJSON(),
+                levelUpsReceived: this.stats.levelUpsReceived,
+                enemiesKilled: this.stats.enemiesKilled,
+                projectilesShot: this.stats.projectilesShot,
+            }
+        }
+    }
+
+    getAttributesToAdd() {
+        let generalSpellStats = {
+            damage: {baseValue: OmegaNum(1), name: "Damage"},
+            cooldown: {baseValue: 2, name: "Cooldown"},
+            range: {baseValue: 100, name: "Range"},
+            critChance: {baseValue: 0.01, name: "Crit Chance"},
+            critMultiplier: {baseValue: 2, name: "Crit Multiplier"},
+            canMultitarget: {baseValue: false, name: "Can Multitarget"},
+            projectileSpeed: {baseValue: 50, name: "Projectile Speed"},
+            projectileSize: {baseValue: 5, name: "Projectile Size"},
+            projectileCount: {baseValue: 1, name: "Projectile Count"},
+            projectilePiercing: {baseValue: 1, name: "Projectile Piercing"},
+            projectileDurability: {baseValue: 100, name: "Projectile Durability"},
+            projectileIsHoming: {baseValue: false, name: "Projectile Is Homing"},
+            projectileHomingForce: {baseValue: 1, name: "Projectile Homing Force"},
+        }
+
+        let spellBaseStats = {}
+        let spellStats = {}
+        for (let key of Object.keys(Constants.SPELLS)) {
+            spellStats[key] = {subAttributes: {}, name: key}
+            let baseStats = this.spells[key].getBaseStats();
+            let attributesToAdd = {}
+            for (let stat of Object.keys(baseStats)) {
+                attributesToAdd[stat] = {baseValue: baseStats[stat], name: generalSpellStats[stat].name}
+                spellStats[key].subAttributes[stat] = {baseValue: 0, name: generalSpellStats[stat].name}
+            }
+            spellBaseStats[key] = {subAttributes: attributesToAdd, name: this.spells[key].name + " Base Stats"};
+        }
+
+        let elementStats = {}
+        for (let element of Object.keys(Constants.ELEMENTS)) {
+            elementStats[element] = {subAttributes: {
+                damageMultiplier: {baseValue: 1, name: Constants.ELEMENTS[element].name + " Damage Multiplier"},
+            }, name: Constants.ELEMENTS[element].name}
+        }
+
+        return {
+            maxHealth: {baseValue: OmegaNum(10), name: "Max Health"},
+            size: {baseValue: 20, name: "Size"},
+            speed: {baseValue: 50, name: "Speed"},
+            xpMultiplier: {baseValue: 1, name: "XP Multiplier"},
+            attractionRange: {baseValue: 25, name: "Attraction Range"},
+            attractionForce: {baseValue: 25, name: "Attraction Force"},
+            levelUpOptionsChance: {baseValue: 3, name: "Level Up Options Chance"},
+            levelUpOptionsChanceForOwned: {baseValue: 0.4, name: "Level Up Options Chance For Owned"},
+
+            spellBaseStats: {subAttributes: spellBaseStats, name: "Spell Base Stats"},
+            spellStats: {subAttributes: spellStats, name: "Spell Stats"},
+            generalSpellStats: {subAttributes: generalSpellStats, name: "General Spell Stats"},
+
+            elementStats: {subAttributes: elementStats, name: "Element Stats"},
+
+            enemyStats: {subAttributes: {
+                maxHealth: {baseValue: OmegaNum(1)},
+                size: {baseValue: 20},
+                speed: {baseValue: 40},
+                damage: {baseValue: OmegaNum(1)},
+                xp: {baseValue: OmegaNum(1)},
+                damageMultiplier:{baseValue:1},
+            }, name: "Enemy Stats"},
+            secondsToDoubleEnemyStats: {baseValue: 60, name: "Seconds To Double Enemy Stats"},
+            secondsToDoubleEnemySpawnChance: {baseValue: 3*60, name: "Seconds To Double Enemy Spawn Chance"},
+        }
+    }
+
+    addAttributeModifiers(source) {
+        switch (source) {
+            case "generalSpellStats":
+                for (let key of Object.keys(Constants.SPELLS)) {
+                    for (let key2 of Object.keys(this.attributes.getAttribute(["spellBaseStats", key]).subAttributes)) {
+                        this.attributes.addModifier(["spellStats", key, key2], new AttributeModifier().load(AttributeModifier.TYPE.SET, this.attributes.getValue(["generalSpellStats", key2])), source);
+                    }
+                }
+                break;
+            case "spellBaseStats":
+                for (let key of Object.keys(Constants.SPELLS)) {
+                    for (let key2 of Object.keys(this.attributes.getAttribute(["spellBaseStats", key]).subAttributes)) {
+                        this.attributes.addModifier(["spellStats", key, key2], new AttributeModifier().load(AttributeModifier.TYPE.MULTIPLY, this.attributes.getValue(["spellBaseStats", key, key2])), source);
+                    }
+                }
+                break;
+            case "spells":
+                for (let key of Object.keys(Constants.SPELLS)) {
+                    let spell = this.spells[key];
+                    if (!(spell.level > 0)) continue;
+                    this.attributes.addImprovements(spell.getBaseAttributeImprovements(), source);
+                    //Start of i at 1 here, because for actual level 1, we already got the base modifiers
+                    for (let i = 1; i < spell.level; i++) {
+                        this.attributes.addImprovements(spell.getLevelAttributeImprovements(i), source);
+                    }
+                }
+                break;
+        }
+    }
+
+    getAttributeCategories() {
+        return [
+            //Stats that are from the player and apply to every spell
+            "generalSpellStats",
+            //Stats that are per spell, multiplicative to the general stats
+            "spellBaseStats",
+            //Actual stats added by spell levels and passive spells
+            "spells",
+        ]
+    }
+
+    fillHealth() {
+        this.health = this.attributes.getValue(["maxHealth"]);
+        return this;
+    }
+
+    tick(delta) {
+        for (let enemy of this.enemies) {
+            enemy.tick(delta);
+        }
+        for (let projectile of this.projectiles) {
+            projectile.tick(delta);
+        }
+        for (let xpOrb of this.xpOrbs) {
+            xpOrb.tick(delta);
+        }
+        for (let spell of Object.values(this.spells)) {
+            if (!(spell.level > 0)) continue;
+            spell.tick(delta);
+        }
+        this.spawnTick(delta);
+        this.moveTick(delta);
+    }
+
+    spawnTick(delta) {
+        const spawnChance = Constants.baseSpawnChance * (2 ** (this.timeRunning/(this.attributes.getValue(["secondsToDoubleEnemySpawnChance"])*1000)));
+        if (Math.random() > spawnChance*delta/1000) return;
+
+        const statsMultiplier = 2 ** (this.timeRunning/(this.attributes.getValue(["secondsToDoubleEnemyStats"])*1000));
+
+        let type = "basic";
+        let totalWeight = 0;
+        let spawningEnemies = [];
+        for (let [enemyKey,enemyType] of Object.entries(Enemy.types)) {
+            if (enemyType.minSecondsToSpawn <= this.timeRunning/1000 && (enemyType.maxSecondsToSpawn === -1 || enemyType.maxSecondsToSpawn >= this.timeRunning/1000)) {
+                totalWeight += enemyType.weight;
+                spawningEnemies.push(enemyKey);
+            }
+        }
+        if (spawningEnemies.length === 0) return;
+        let random = Math.random() * totalWeight;
+        let currentWeight = 0;
+        for (let enemyKey of spawningEnemies) {
+            currentWeight += Enemy.types[enemyKey].weight;
+            if (random < currentWeight) {
+                type = enemyKey;
+                break;
+            }
+        }
+
+        const width = Globals.instance.virtualSize.width;
+        const height = Globals.instance.virtualSize.height;
+        let x = 0, y = 0;
+        const border = Math.random() * 4;
+
+        if (border < 1) {          // top
+            x = Math.random() * width;
+            y = 0;
+        } else if (border < 2) {   // right
+            x = width;
+            y = Math.random() * height;
+        } else if (border < 3) {   // bottom
+            x = Math.random() * width;
+            y = height;
+        } else {                   // left
+            x = 0;
+            y = Math.random() * height;
+        }
+
+        // Convert from screen-relative to world coordinates
+        x += this.position.x - width / 2
+        y += this.position.y - height / 2
+
+        this.enemies.push(new Enemy().load({
+            position: {
+                x,
+                y,
+            },
+            type,
+            statsMultiplier,
+        }).fillHp());
+    }
+
+    moveTick(delta) {
+        let speed = this.attributes.getValue(["speed"]) * delta / 1000;
+        let dx = 0, dy = 0;
+
+        if (Globals.instance.joystickData.leveledX != 0 || Globals.instance.joystickData.leveledY != 0) {
+            dx = Globals.instance.joystickData.leveledX;
+            dy = -Globals.instance.joystickData.leveledY;
+        } else {
+            if (Globals.instance.keyboard.isKeyDown("w")) dy -= 1;
+            if (Globals.instance.keyboard.isKeyDown("s")) dy += 1;
+            if (Globals.instance.keyboard.isKeyDown("a")) dx -= 1;
+            if (Globals.instance.keyboard.isKeyDown("d")) dx += 1;
+        }
+
+        // Normalize if moving diagonally
+        const length = Math.hypot(dx, dy);
+        if (length > 0) {
+            dx /= length;
+            dy /= length;
+        }
+
+        this.position.x += dx * speed;
+        this.position.y += dy * speed;
+    }
+
+    gainXp(xp) {
+        this.xp = this.xp.add(xp.mul(this.attributes.getValue(["xpMultiplier"])));
+        this.stats.xpCollected = this.stats.xpCollected.add(xp);
+        while (this.xp.gte(this.maxXP)) {
+            this.xp = this.xp.sub(this.maxXP);
+            this.level++;
+            this.maxXP = this.maxXP.mul(1.5);
+            this.levelUp();
+        }
+    }
+
+    levelUp() {
+        this.stats.levelUpsReceived++;
+
+        let levelUpOptionsChance = this.attributes.getValue(["levelUpOptionsChance"]);
+        let levelUpOptionsChanceForOwned = this.attributes.getValue(["levelUpOptionsChanceForOwned"]);
+        
+        let levelUpOptionsAmount = 0
+        while (levelUpOptionsChance > 0) {
+            if (Math.random() < levelUpOptionsChance) {
+                levelUpOptionsAmount++;
+            }
+            levelUpOptionsChance--;
+        }
+        levelUpOptionsAmount = Math.max(levelUpOptionsAmount, 1);
+
+        let ownedSpells = []
+        let notOwnedSpells = []
+        for (let spellKey of Object.keys(Constants.SPELLS)) {
+            if (this.spells[spellKey].level > 0) {
+                ownedSpells.push(spellKey);
+            } else {
+                notOwnedSpells.push(spellKey);
+            }
+        }
+
+        let pickedSpells = []
+        for (let i = 0; i < levelUpOptionsAmount; i++) {
+            let poolToUse = []
+            if (Math.random() < levelUpOptionsChanceForOwned) {
+                poolToUse = ownedSpells;
+                if (poolToUse.length === 0) {
+                    poolToUse = notOwnedSpells;
+                }
+            } else {
+                poolToUse = notOwnedSpells;
+                if (poolToUse.length === 0) {
+                    poolToUse = ownedSpells;
+                }
+            }
+            let index = Math.floor(Math.random() * poolToUse.length);
+            pickedSpells.push(poolToUse[index]);
+        }
+
+        renderChoiceMenu(pickedSpells.map(spellKey => {
+            return {
+                title: this.spells[spellKey].name,
+                description: this.spells[spellKey].getLevelAttributeImprovements(this.spells[spellKey].level+1).map(attributeImprovement => attributeImprovement.format(this.attributes,true)).join("\n"),
+                onClick: () => {
+                    this.spells[spellKey].level++;
+                    this.attributes.recollect();
+                }
+            }
+        }));
+    }
+
+    takeDamage(damage) {
+        this.health = this.health.sub(damage);
+        this.stats.damageTaken = this.stats.damageTaken.add(damage);
+        if (this.health.lte(0)) {
+            this.died();
+        }
+    }
+
+    died() {}
+
+    isAlive() {
+        return this.health.gt(0);
+    }
+
+    render(ctx) {
+        for (let xpOrb of this.xpOrbs) {
+            xpOrb.render(ctx);
+        }
+        for (let enemy of this.enemies) {
+            enemy.render(ctx);
+        }
+        for (let projectile of this.projectiles) {
+            projectile.render(ctx);
+        }
+        for (let spell of Object.values(this.spells)) {
+            spell.render(ctx);
+        }
+
+        Rendering.renderCircle(ctx, this.getPositionOnScreen(this.position), this.attributes.getValue(["size"]), Constants.playerColor);
+    }
+
+    getPositionOnScreen(position) {
+        return {
+            x: position.x - this.position.x + Globals.instance.virtualSize.width/2,
+            y: position.y - this.position.y + Globals.instance.virtualSize.height/2,
+        }
+    }
+}

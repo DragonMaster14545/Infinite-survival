@@ -1,0 +1,297 @@
+#game {
+    width: 100%;
+    height: 100%;
+    background-color: #000;
+}
+
+#game-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+#ui-div {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* Start menu */
+#start-menu {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(135deg, #1e1e1e, #252526);
+    color: #d4d4d4;
+    font-family: "Segoe UI", sans-serif;
+    text-align: center;
+    user-select: none;
+    position: relative;
+    overflow: hidden;
+}
+
+#start-menu::before {
+    content: "";
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: moveGrid 30s linear infinite;
+    z-index: 0;
+}
+
+@keyframes moveGrid {
+    0% { transform: translate(0, 0); }
+    100% { transform: translate(40px, 40px); }
+}
+
+#start-menu .menu-content {
+    position: relative;
+    z-index: 1;
+}
+
+.start-title {
+    font-size: 3rem;
+    margin-bottom: 0.5em;
+    color: #569cd6;
+}
+
+.start-subtitle {
+    font-size: 1.3rem;
+    margin-bottom: 2em;
+    opacity: 0.8;
+}
+
+#start-button {
+    padding: 0.8em 2em;
+    font-size: 1.2rem;
+    border: none;
+    border-radius: 6px;
+    background: #0e639c;
+    color: #fff;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+#start-button:hover {
+    background: #1177bb;
+}
+
+/*Bars*/
+#bars-container {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column-reverse;
+}
+
+.bar {
+    position: relative;
+    width: 100%;
+    height: 25px;
+}
+.health-bar {background-color: red;}
+.xp-bar {background-color: darkblue;}
+
+.bar-fill {
+    position: relative;
+    height: 25px;
+}
+.health-bar-fill {background-color: green;}
+.xp-bar-fill {background-color: cyan;}
+
+.bar-text {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    color: white;
+    text-align: center;
+    font-size: 20px;
+    line-height: 25px;
+}
+
+/* Misc info */
+#misc-info-container {
+    position: absolute;
+    top: 0;
+    right: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border: cyan 2px solid;
+    border-radius: 5px;
+}
+
+#misc-info-container div {
+    position: relative;
+    width: 100%;
+    height: 25px;
+    color: white;
+    text-align: right;
+    font-size: 20px;
+    line-height: 25px;
+}
+
+/* Choice menu */
+.choice-menu {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(6px);
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    box-sizing: border-box;
+    z-index: 9999;
+}
+
+.choice-card {
+    background: #222;
+    border: 2px solid #444;
+    border-radius: 12px;
+    color: white;
+    padding: 16px;
+    width: min(320px, 90%);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.choice-card:hover {
+    border-color: #88f;
+    transform: translateY(-4px);
+    box-shadow: 0 6px 18px rgba(136,136,255,0.4);
+}
+
+.choice-title {
+    font-size: 1.3em;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.choice-description {
+    font-size: 0.95em;
+    line-height: 1.4;
+    color: #ccc;
+}
+
+/* Game speed control */
+#game-speed-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: row;
+    border: cyan 2px solid;
+    border-radius: 5px;
+}
+
+.game-speed-icon {
+    font-family: 'Material Symbols Outlined';
+    font-size: 32px;
+    color: #ccc;
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.2s, transform 0.2s;
+}
+
+.game-speed-icon:hover {
+    color: white;
+    transform: scale(1.1);
+}
+
+.game-speed-icon.active {
+    color: #4af;
+}
+
+/* Joystick */
+#joystick-container {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 50%;
+}
+
+/* Game Over Screen */
+#game-over-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-family: sans-serif;
+    padding: 20px;
+    box-sizing: border-box;
+    z-index: 9999;
+}
+
+#game-over-title {
+    font-size: 3em;
+    font-weight: bold;
+    margin-bottom: 20px;
+    text-align: center;
+    color: #ff5555;
+    text-shadow: 2px 2px 5px #000;
+}
+
+#game-over-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 30px;
+    min-width: 200px;
+}
+
+.game-over-stat-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 1.1em;
+}
+
+.game-over-stat-label {
+    font-weight: 500;
+}
+
+#game-over-buttons {
+    display: flex;
+    gap: 20px;
+}
+
+#game-over-buttons button {
+    padding: 10px 20px;
+    font-size: 1.1em;
+    border: none;
+    border-radius: 8px;
+    background: #444;
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+#game-over-buttons button:hover {
+    background: #666;
+}
