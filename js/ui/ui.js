@@ -175,39 +175,42 @@ export function updateUi() {
 }
 
 export function renderChoiceMenu(options,stopGame = true) {
-    let currentGameSpeedMultiplier = Constants.gameSpeedMultiplier;
-    if (stopGame) {
-        Constants.gameSpeedMultiplier = 0;
-    }
+    return new Promise((resolve) => {
+        let currentGameSpeedMultiplier = Constants.gameSpeedMultiplier;
+        if (stopGame) {
+            Constants.gameSpeedMultiplier = 0;
+        }
 
-    const container = document.createElement('div');
-    container.className = 'choice-menu';
+        const container = document.createElement('div');
+        container.className = 'choice-menu';
 
-    options.forEach(option => {
-        const card = document.createElement('div');
-        card.className = 'choice-card';
+        options.forEach(option => {
+            const card = document.createElement('div');
+            card.className = 'choice-card';
 
-        const title = document.createElement('div');
-        title.className = 'choice-title';
-        title.innerHTML = option.title;
+            const title = document.createElement('div');
+            title.className = 'choice-title';
+            title.innerHTML = option.title;
 
-        const description = document.createElement('div');
-        description.className = 'choice-description';
-        description.innerHTML = option.description.replace(/\n/g, '<br>');
+            const description = document.createElement('div');
+            description.className = 'choice-description';
+            description.innerHTML = option.description.replace(/\n/g, '<br>');
 
-        card.appendChild(title);
-        card.appendChild(description);
+            card.appendChild(title);
+            card.appendChild(description);
 
-        card.addEventListener('click', () => {
-            option.onClick();
-            container.remove();
-            Constants.gameSpeedMultiplier = currentGameSpeedMultiplier;
+            card.addEventListener('click', async () => {
+                container.remove();
+                Constants.gameSpeedMultiplier = currentGameSpeedMultiplier;
+                await option.onClick();
+                resolve(option);
+            });
+
+            container.appendChild(card);
         });
 
-        container.appendChild(card);
+        document.body.appendChild(container);
     });
-
-    document.body.appendChild(container);
 }
 
 export function renderStartMenu() {

@@ -96,7 +96,10 @@ export class Attribute {
                 this.subAttributes[key] = new Attribute().load(value);
             }
         } else {
-            this.baseValue = data.baseValue || 0;
+            this.baseValue = data.baseValue === undefined ? 0 : data.baseValue;
+            if (this.baseValue !== data.baseValue) {
+                console.warn("Attribute base value changed from " + data.baseValue + " to " + this.baseValue);
+            }
             if (this.baseValue instanceof OmegaNum) {
                 this.baseValue = this.baseValue.clone();
             }
@@ -134,78 +137,80 @@ export class AttributeModifier {
     }
 
     apply(value) {
+        const modifierValue = this.value instanceof Function ? this.value() : this.value;
+
         switch (this.type) {
             case AttributeModifier.TYPE.ADD:
                 if (value instanceof OmegaNum) {
-                    return value.add(this.value);
+                    return value.add(modifierValue);
                 }
-                if (this.value instanceof OmegaNum) {
-                    return value + this.value.toNumber();
+                if (modifierValue instanceof OmegaNum) {
+                    return value + modifierValue.toNumber();
                 }
-                if (value instanceof Boolean && this.value instanceof Boolean) {
-                    return value || this.value;
+                if (typeof value === "boolean" && typeof modifierValue === "boolean") {
+                    return value || modifierValue;
                 }
-                return value + this.value;
+                return value + modifierValue;
             case AttributeModifier.TYPE.SUBTRACT:
                 if (value instanceof OmegaNum) {
-                    return value.sub(this.value);
+                    return value.sub(modifierValue);
                 }
-                if (this.value instanceof OmegaNum) {
-                    return value - this.value.toNumber();
+                if (modifierValue instanceof OmegaNum) {
+                    return value - modifierValue.toNumber();
                 }
-                if (value instanceof Boolean && this.value instanceof Boolean) {
-                    return value && this.value;
+                if (typeof value === "boolean" && typeof modifierValue === "boolean") {
+                    return value && modifierValue;
                 }
-                return value - this.value;
+                return value - modifierValue;
             case AttributeModifier.TYPE.MULTIPLY:
                 if (value instanceof OmegaNum) {
-                    return value.mul(this.value);
+                    return value.mul(modifierValue);
                 }
-                if (this.value instanceof OmegaNum) {
-                    return value * this.value.toNumber();
+                if (modifierValue instanceof OmegaNum) {
+                    return value * modifierValue.toNumber();
                 }
-                if (value instanceof Boolean && this.value instanceof Boolean) {
-                    return value || this.value;
+                if (typeof value === "boolean" && typeof modifierValue === "boolean") {
+                    return value || modifierValue;
                 }
-                return value * this.value;
+                return value * modifierValue;
             case AttributeModifier.TYPE.DIVIDE:
                 if (value instanceof OmegaNum) {
-                    return value.div(this.value);
+                    return value.div(modifierValue);
                 }
-                if (this.value instanceof OmegaNum) {
-                    return value / this.value.toNumber();
+                if (modifierValue instanceof OmegaNum) {
+                    return value / modifierValue.toNumber();
                 }
-                if (value instanceof Boolean && this.value instanceof Boolean) {
-                    return value && this.value;
+                if (typeof value === "boolean" && typeof modifierValue === "boolean") {
+                    return value && modifierValue;
                 }
-                return value / this.value;
+                return value / modifierValue;
             case AttributeModifier.TYPE.POWER:
                 if (value instanceof OmegaNum) {
-                    return value.pow(this.value);
+                    return value.pow(modifierValue);
                 }
-                if (this.value instanceof OmegaNum) {
-                    return value ** this.value.toNumber();
+                if (modifierValue instanceof OmegaNum) {
+                    return value ** modifierValue.toNumber();
                 }
-                if (value instanceof Boolean && this.value instanceof Boolean) {
-                    return value || this.value;
+                if (typeof value === "boolean" && typeof modifierValue === "boolean") {
+                    return value || modifierValue;
                 }
-                return value ** this.value;
+                return value ** modifierValue;
             case AttributeModifier.TYPE.ROOT:
                 if (value instanceof OmegaNum) {
-                    return value.root(this.value);
+                    return value.root(modifierValue);
                 }
-                if (this.value instanceof OmegaNum) {
-                    return value ** (1 / this.value.toNumber());
+                if (modifierValue instanceof OmegaNum) {
+                    return value ** (1 / modifierValue.toNumber());
                 }
-                if (value instanceof Boolean && this.value instanceof Boolean) {
-                    return value && this.value;
+                if (typeof value === "boolean" && typeof modifierValue === "boolean") {
+                    return value && modifierValue;
                 }
-                return value ** (1 / this.value);
+                return value ** (1 / modifierValue);
             case AttributeModifier.TYPE.SET:
                 if (value instanceof OmegaNum) {
-                    return this.value.clone();
+                    return modifierValue.clone();
                 }
-                return this.value;
+                return modifierValue;
         }
     }
 }

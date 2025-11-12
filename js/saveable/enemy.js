@@ -138,7 +138,7 @@ export default class Enemy extends SaveableObject {
         Globals.instance.player.enemies.splice(Globals.instance.player.enemies.indexOf(this), 1);
     }
 
-    addEffect(id, durationSeconds, multiplier) {
+    addEffect(id, durationSeconds, multiplier = 1) {
         const instance = new Constants.EFFECTS[id]().load({duration: durationSeconds, multiplier: multiplier}, id);
         this.effects.push(instance);
         this.attributes.recollect();
@@ -194,7 +194,7 @@ export default class Enemy extends SaveableObject {
             y:player.position.y,
             size:player.attributes.getValue(["size"]),
         })) {
-            player.takeDamage(OmegaNum(this.attributes.getValue(["damage"]) * delta/1000),this,true);
+            player.takeDamage(OmegaNum(this.attributes.getValue(["damage"]) * delta/1000),this,delta,true);
         }
     }
 

@@ -5,6 +5,7 @@ import Collisions from "../utils/collisions.js";
 import Rendering from "../utils/rendering.js";
 import Explosion from "./animations/explosion.js";
 import OmegaNum from "../lib/OmegaNum.js";
+import Constants from "../constants.js";
 
 export default class Projectile extends SaveableObject {
     durabilityUsed = 0;
@@ -15,6 +16,7 @@ export default class Projectile extends SaveableObject {
     spellId = "";
 
     justHit = null;
+    previousPositions = [];
 
     load(data) {
         this.durabilityUsed = data.durabilityUsed || 0;
@@ -52,7 +54,10 @@ export default class Projectile extends SaveableObject {
     }
 
     target(enemy, maxDirectionChange = 360) {
-        const targetPos = enemy.position
+        this.targetPosition(enemy.position, maxDirectionChange);
+    }
+    
+    targetPosition(targetPos, maxDirectionChange = 360) {
         const dx = targetPos.x - this.position.x
         const dy = targetPos.y - this.position.y
         const distance = Math.hypot(dx, dy)
@@ -97,6 +102,10 @@ export default class Projectile extends SaveableObject {
         };
 
         const speed = Globals.instance.player.attributes.getValue(["spellStats", this.spellId, "projectileSpeed"]) * delta/1000
+        this.previousPositions.push({x: this.position.x, y: this.position.y})
+        while (this.previousPositions.length > Constants.maxProjectilePositionsToKeep) {
+            this.previousPositions.shift();
+        }
         this.position.x += this.direction.x * speed
         this.position.y += this.direction.y * speed
 
@@ -109,21 +118,10 @@ export default class Projectile extends SaveableObject {
         let collidingEnemies = this.getCollidingEnemies();
         if (collidingEnemies.length > 0) {
             for (let enemy of collidingEnemies) {
-                if (this.justHit === enemy) continue;
+                if (this.justHit === enemy && !Globals.instance.player.attributes.getValue(["spellStats", this.spellId, "projectileCanHitSameEnemy"])) continue;
                 this.justHit = enemy;
 
-                const damage = Globals.instance.player.spells[this.spellId].getDamage();
-                enemy.takeDamage(damage, this.spellId);
-                const knockback = Globals.instance.player.attributes.getValue(["spellStats", this.spellId, "projectileKnockback"])
-                if (knockback > 0) {
-                    const enemyMovement = enemy.getMovement();
-                    enemy.position.x += enemyMovement.x * knockback;
-                    enemy.position.y += enemyMovement.y * knockback;
-                }
-                const lifeSteal = Globals.instance.player.attributes.getValue(["spellStats", this.spellId, "projectileLifeSteal"])
-                if (lifeSteal > 0) {
-                    Globals.instance.player.heal(damage.mul(lifeSteal));
-                }
+                Globals.instance.player.spells[this.spellId].hitEnemy(enemy);
 
                 if (Globals.instance.player.attributes.getValue(["spellStats", this.spellId, "projectileBounceCount"]) > this.bouncesUsed) {
                     this.bouncesUsed++;
@@ -180,18 +178,11 @@ export default class Projectile extends SaveableObject {
             duration: 0.25,
             position: this.position,
             maxRadius: aoeRange,
-            color: "red",
+            color: Globals.instance.player.spells[this.spellId].projectileAoeColor,
         }))
     }
 
     render(ctx) {
-        switch (Globals.instance.player.spells[this.spellId].projectileShape) {
-            case "circle":
-                Rendering.renderCircle(ctx, Globals.instance.player.getPositionOnScreen(this.position), Globals.instance.player.attributes.getValue(["spellStats", this.spellId, "projectileSize"]), Globals.instance.player.spells[this.spellId].projectileColor);
-                break;
-            case "rect":
-                Rendering.renderSquare(ctx, Globals.instance.player.getPositionOnScreen(this.position), Globals.instance.player.attributes.getValue(["spellStats", this.spellId, "projectileSize"]), Globals.instance.player.spells[this.spellId].projectileColor);
-                break;
-        }
+        Globals.instance.player.spells[this.spellId].renderProjectile(ctx, this);
     }
 }

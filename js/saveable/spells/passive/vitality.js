@@ -1,5 +1,5 @@
-import PassiveSpell from "./passive_spell.js";
-import { AttributeImprovement, AttributeModifier } from "../../logic/attributes.js";
+import PassiveSpell from "../passive_spell.js";
+import { AttributeImprovement, AttributeModifier } from "../../../logic/attributes.js";
 
 export default class Vitality extends PassiveSpell {
     name = "Vitality";

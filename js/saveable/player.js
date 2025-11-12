@@ -15,10 +15,11 @@ export default class Player extends SaveableObject {
     attributes = null;
 
     health = OmegaNum(0);
-    level = 1;
+    level = 0;
     xp = OmegaNum(0);
     maxXP = OmegaNum(10);
     position = {x: 0, y: 0};
+    lastDirection = {x: 0, y: 0};
     /** @type {Object<string, Spell>} */
     spells = {}
     timeRunning = 0;
@@ -39,12 +40,16 @@ export default class Player extends SaveableObject {
 
     load(data) {
         this.health = data.health ? OmegaNum.fromObject(data.health) : OmegaNum(0);
-        this.level = data.level || 1;
+        this.level = data.level || 0;
         this.xp = data.xp ? OmegaNum.fromObject(data.xp) : OmegaNum(0);
         this.maxXP = data.maxXP ? OmegaNum.fromObject(data.maxXP) : OmegaNum(10);
         this.position = data.position || {x: 0, y: 0};
+        this.lastDirection = data.lastDirection || {x: 0, y: 0};
         for (let key of Object.keys(Constants.SPELLS)) {
             this.spells[key] = new Constants.SPELLS[key]().load((data.spells || {})[key] || {}, key);
+            if (!this.spells[key]) {
+                console.error("Failed to load spell",key);
+            }
         }
 
         this.enemies = (data.enemies || []).map(enemy => new Enemy().load(enemy));
@@ -63,8 +68,6 @@ export default class Player extends SaveableObject {
         this.attributes = new Attributes(this);
         this.attributes.recreate();
 
-        //TODO: Remove this, its temporary, just for testing
-        this.spells["magicMissile"].level = 1;
         return this;
     }
 
@@ -79,6 +82,7 @@ export default class Player extends SaveableObject {
             xp: this.xp.toJSON(),
             maxXP: this.maxXP.toJSON(),
             position: this.position,
+            lastDirection: this.lastDirection,
             spells: spellsToSave,
             enemies: this.enemies.map(enemy => enemy.save()),
             projectiles: this.projectiles.map(projectile => projectile.save()),
@@ -103,6 +107,8 @@ export default class Player extends SaveableObject {
             critChance: {baseValue: 0.01, name: "Crit Chance"},
             critMultiplier: {baseValue: 2, name: "Crit Multiplier"},
             canMultitarget: {baseValue: false, name: "Can Multitarget"},
+            effectMultiplier: {baseValue: 1, name: "Effect Multiplier"},
+            effectDuration: {baseValue: 1, name: "Effect Duration in Seconds"},
             projectileSpeed: {baseValue: 50, name: "Projectile Speed"},
             projectileSize: {baseValue: 5, name: "Projectile Size"},
             projectileCount: {baseValue: 1, name: "Projectile Count"},
@@ -115,8 +121,9 @@ export default class Player extends SaveableObject {
             projectileAoeDamageMultiplier: {baseValue: 0.1, name: "Projectile Aoe Damage Multiplier"},
             projectileCanAoeOnPierce: {baseValue: false, name: "Projectile Can Aoe On Pierce"},
             projectileCanAoeOnBounce: {baseValue: false, name: "Projectile Can Aoe On Bounce"},
-            projectileKnockback: {baseValue: 0.1, name: "Projectile Knockback"},
+            projectileKnockback: {baseValue: 5, name: "Projectile Knockback"},
             projectileLifeSteal: {baseValue: 0.01, name: "Projectile Life Steal"},
+            projectileCanHitSameEnemy: {baseValue: false, name: "Projectile Can Hit Same Enemy"},
         }
 
         let spellBaseStats = {}
@@ -170,8 +177,8 @@ export default class Player extends SaveableObject {
                 xp: {baseValue: OmegaNum(1)},
                 damageMultiplier:{baseValue:1},
             }, name: "Enemy Stats"},
-            secondsToDoubleEnemyStats: {baseValue: 60, name: "Seconds To Double Enemy Stats"},
-            secondsToDoubleEnemySpawnChance: {baseValue: 3*60, name: "Seconds To Double Enemy Spawn Chance"},
+            secondsToDoubleEnemyStats: {baseValue: 3*60, name: "Seconds To Double Enemy Stats"},
+            secondsToDoubleEnemySpawnChance: {baseValue: 7.5*60, name: "Seconds To Double Enemy Spawn Chance"},
         }
     }
 
@@ -180,14 +187,14 @@ export default class Player extends SaveableObject {
             case "generalSpellStats":
                 for (let key of Object.keys(Constants.SPELLS)) {
                     for (let key2 of Object.keys(this.attributes.getAttribute(["spellBaseStats", key]).subAttributes)) {
-                        this.attributes.addModifier(["spellStats", key, key2], new AttributeModifier().load(AttributeModifier.TYPE.SET, this.attributes.getValue(["generalSpellStats", key2])), source);
+                        this.attributes.addModifier(["spellStats", key, key2], new AttributeModifier().load(AttributeModifier.TYPE.SET, () => this.attributes.getValue(["generalSpellStats", key2])), source);
                     }
                 }
                 break;
             case "spellBaseStats":
                 for (let key of Object.keys(Constants.SPELLS)) {
                     for (let key2 of Object.keys(this.attributes.getAttribute(["spellBaseStats", key]).subAttributes)) {
-                        this.attributes.addModifier(["spellStats", key, key2], new AttributeModifier().load(AttributeModifier.TYPE.MULTIPLY, this.attributes.getValue(["spellBaseStats", key, key2])), source);
+                        this.attributes.addModifier(["spellStats", key, key2], new AttributeModifier().load(AttributeModifier.TYPE.MULTIPLY, () => this.attributes.getValue(["spellBaseStats", key, key2])), source);
                     }
                 }
                 break;
@@ -328,6 +335,9 @@ export default class Player extends SaveableObject {
             dy /= length;
         }
 
+        if (dx === 0 && dy === 0) return;
+        this.lastDirection = {x: dx, y: dy};
+
         this.position.x += dx * speed;
         this.position.y += dy * speed;
     }
@@ -337,17 +347,13 @@ export default class Player extends SaveableObject {
         this.stats.xpCollected = this.stats.xpCollected.add(xp);
         while (this.xp.gte(this.maxXP)) {
             this.xp = this.xp.sub(this.maxXP);
-            this.level++;
             this.maxXP = this.maxXP.mul(1.5);
             this.levelUp();
         }
     }
 
-    levelUp() {
-        this.stats.levelUpsReceived++;
-
+    getLevelUpOptionsAmount() {
         let levelUpOptionsChance = this.attributes.getValue(["levelUpOptionsChance"]);
-        let levelUpOptionsChanceForOwned = this.attributes.getValue(["levelUpOptionsChanceForOwned"]);
         
         let levelUpOptionsAmount = 0
         while (levelUpOptionsChance > 0) {
@@ -358,9 +364,28 @@ export default class Player extends SaveableObject {
         }
         levelUpOptionsAmount = Math.max(levelUpOptionsAmount, 1);
 
+        return levelUpOptionsAmount;
+    }
+
+    async levelUp() {
+        console.log("Leveling up");
+        this.stats.levelUpsReceived++;
+        this.level++;
+    
+        let spellsAvailable = Constants.firstSpellOptions;
+        if (this.level > 1) {
+            spellsAvailable = Object.keys(Constants.SPELLS);
+        }
+        await this.openSpellPickMenu(spellsAvailable);
+    }
+
+    async openSpellPickMenu(spellsAvailable = Object.keys(Constants.SPELLS)) {
+        let levelUpOptionsChanceForOwned = this.attributes.getValue(["levelUpOptionsChanceForOwned"]);
+        const levelUpOptionsAmount = this.getLevelUpOptionsAmount();
+
         let ownedSpells = []
         let notOwnedSpells = []
-        for (let spellKey of Object.keys(Constants.SPELLS)) {
+        for (let spellKey of spellsAvailable) {
             if (this.spells[spellKey].level > 0) {
                 ownedSpells.push(spellKey);
             } else {
@@ -383,10 +408,16 @@ export default class Player extends SaveableObject {
                 }
             }
             let index = Math.floor(Math.random() * poolToUse.length);
+            if (pickedSpells.includes(poolToUse[index])) {
+                if (poolToUse.length >= levelUpOptionsAmount) {
+                    i--;
+                    continue;
+                }
+            }
             pickedSpells.push(poolToUse[index]);
         }
 
-        renderChoiceMenu(pickedSpells.map(spellKey => {
+        await renderChoiceMenu(pickedSpells.map(spellKey => {
             let titleWrapperBegin = ""
             let titleWrapperEnd = ""
             if (this.spells[spellKey].level > 0) {
@@ -395,21 +426,43 @@ export default class Player extends SaveableObject {
             }
             return {
                 title: titleWrapperBegin+this.spells[spellKey].name+" (Lvl. "+this.spells[spellKey].level+" -> "+(this.spells[spellKey].level+1)+")"+titleWrapperEnd,
-                description: this.spells[spellKey].getLevelAttributeImprovements(this.spells[spellKey].level+1).map(attributeImprovement => attributeImprovement.format(this.attributes,true)).join("\n"),
-                onClick: () => {
+                description: this.spells[spellKey].getLevelAttributeImprovementsFormated(this.spells[spellKey].level+1),
+                onClick: async () => {
                     this.spells[spellKey].level++;
+                    const specialLevel = this.spells[spellKey].getSpecialLevels()[this.spells[spellKey].level.toString()];
+                    if (specialLevel && specialLevel.options) {
+                        const options = []
+                        for (let i = 0; i < specialLevel.options.length; i++) {
+                            options.push({
+                                title: specialLevel.options[i].name,
+                                description: this.spells[spellKey].getLevelAttributeImprovementsFormated(this.spells[spellKey].level,i),
+                                onClick: () => {
+                                    this.spells[spellKey].optionsPicked[this.spells[spellKey].level.toString()] = i;
+                                    this.attributes.recollect();
+                                }
+                            })
+                        }
+                        await renderChoiceMenu(options);
+                    }
                     this.attributes.recollect();
                 }
             }
         }));
     }
 
-    takeDamage(damage,source,canEvade = false) {
+    takeDamage(damage,source,delta,canEvade = false) {
         if (canEvade && Math.random() < this.attributes.getValue(["evasion"])) {
             return;
         }
-        damage = damage.sub(this.attributes.getValue(["armor"]))
+        damage = damage.sub(this.attributes.getValue(["armor"]).mul(delta/1000))
         if (damage.lte(OmegaNum(0))) {
+            return;
+        }
+        if (this.spells["shield"].immunityDuration > 0) {
+            return;
+        }
+        if (this.spells["shield"].charges > 0 && this.spells["shield"].level > 0) {
+            this.spells["shield"].popCharge();
             return;
         }
 
@@ -454,6 +507,7 @@ export default class Player extends SaveableObject {
             projectile.render(ctx);
         }
         for (let spell of Object.values(this.spells)) {
+            if (spell.level === 0) continue;
             spell.render(ctx);
         }
         for (let animation of this.animations) {

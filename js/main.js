@@ -23,6 +23,9 @@ export function start() {
 export async function startRound() {
     Globals.instance.player = new Player().load({}).fillHealth();
     renderUi();
+    for (let i = 0; i < Constants.startLevel; i++) {
+        await Globals.instance.player.levelUp();
+    }
 
     let lastTickTime = Date.now();
     while (true) {

@@ -2,11 +2,13 @@ import Spell from "./spell.js";
 import Globals from "../../globals.js";
 import Collisions from "../../utils/collisions.js";
 import Projectile from "../projectile.js";
+import Rendering from "../../utils/rendering.js";
 
 export default class ActiveSpell extends Spell {
     projectileShape = "circle";
     projectileCollisionShape = "circle";
     projectileColor = "black";
+    projectileAoeColor = "orange";
     elements = ["neutral"];
 
     getEnemiesInRange(position = Globals.instance.player.position) {
@@ -54,7 +56,6 @@ export default class ActiveSpell extends Spell {
     }
 
     shoot() {
-        Globals.instance.player.stats.projectilesShot++;
 
         const count = Globals.instance.player.attributes.getValue(["spellStats", this.id, "projectileCount"])
         const canMultitarget = Globals.instance.player.attributes.getValue(["spellStats", this.id, "canMultitarget"])
@@ -78,16 +79,28 @@ export default class ActiveSpell extends Spell {
 
         for (let enemy of enemies) {
             for (let i = 0; i < enemy.projectiles; i++) {
-                let projectile = new Projectile().load({
-                    position: {
-                        x: Globals.instance.player.position.x,
-                        y: Globals.instance.player.position.y,
-                    },
-                    spellId: this.id,
-                }).target(enemy.enemy)
-                Globals.instance.player.projectiles.push(projectile)
+                Globals.instance.player.stats.projectilesShot++;
+                this.spawnProjectile(Globals.instance.player.position, enemy.enemy)
             }
         }
+    }
+
+    spawnProjectile(position,targetEnemy = null, targetPosition = null) {
+        let projectile = new Projectile().load({
+            position: {
+                x: position.x,
+                y: position.y,
+            },
+            spellId: this.id,
+        })
+        if (targetEnemy) {
+            projectile.target(targetEnemy)
+        } else if (targetPosition) {
+            projectile.targetPosition(targetPosition)
+        } else {
+            console.error("No target for projectile")
+        }
+        Globals.instance.player.projectiles.push(projectile)
     }
 
     getDamage() {
@@ -102,5 +115,42 @@ export default class ActiveSpell extends Spell {
             damage = damage.mul(Globals.instance.player.attributes.getValue(["spellStats", this.id, "critMultiplier"]))
         }
         return damage
+    }
+
+    hitEnemy(enemy) {
+        const damage = this.getDamage();
+        enemy.takeDamage(damage);
+
+        const knockback = Globals.instance.player.attributes.getValue(["spellStats", this.id, "projectileKnockback"])
+        if (knockback > 0) {
+            const enemyMovement = enemy.getMovement();
+            enemy.position.x -= enemyMovement.x * knockback;
+            enemy.position.y -= enemyMovement.y * knockback;
+        }
+
+        const lifeSteal = Globals.instance.player.attributes.getValue(["spellStats", this.id, "projectileLifeSteal"])
+        if (lifeSteal > 0) {
+            Globals.instance.player.heal(damage.mul(lifeSteal));
+        }
+    }
+
+    renderProjectile(ctx, projectile) {
+        switch (this.projectileShape) {
+            case "circle":
+                Rendering.renderCircle(ctx, Globals.instance.player.getPositionOnScreen(projectile.position), Globals.instance.player.attributes.getValue(["spellStats", this.id, "projectileSize"]), this.projectileColor);
+                break;
+            case "rect":
+                Rendering.renderSquare(ctx, Globals.instance.player.getPositionOnScreen(projectile.position), Globals.instance.player.attributes.getValue(["spellStats", this.id, "projectileSize"]), this.projectileColor);
+                break;
+            case "triangle":
+                Rendering.renderTriangle(ctx, Globals.instance.player.getPositionOnScreen(projectile.position), Globals.instance.player.attributes.getValue(["spellStats", this.id, "projectileSize"]), this.projectileColor);
+                break;
+            case "pentagon":
+                Rendering.renderPentagon(ctx, Globals.instance.player.getPositionOnScreen(projectile.position), Globals.instance.player.attributes.getValue(["spellStats", this.id, "projectileSize"]), this.projectileColor);
+                break;
+            case "hexagon":
+                Rendering.renderHexagon(ctx, Globals.instance.player.getPositionOnScreen(projectile.position), Globals.instance.player.attributes.getValue(["spellStats", this.id, "projectileSize"]), this.projectileColor);
+                break;
+        }
     }
 }

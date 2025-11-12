@@ -1,27 +1,7 @@
 Actual Content and making the game fun
-- More spells:
-    - Active:
-        - Magic bolt, normal projectile
-        - Electric zone, its an area around the player, which deals damage over time
-        - Thunder storm, aims directly for the enemy and hits them from the top
-        - Lightning strike, is able to bounce
-        - Fireball, normal projectile, aoe on impact
-        - Spirit, little orbs that circle close around the player and periodically fire basic magic bolt like projectiles
-        - Satelite, orbs that circle around the player and deal damage on impact
-        - Ice cicle, freezes enemies on impact
-        - Poison dart, gives enemies poison
-        - Shield, creates a shield around the player, when it blocks a hit, the shield gets discharged and the player becomes immune temporarily
-    - Passive:
-        - Vitality, increases max Hp
-        - Intelligence, increases damage
-        - Dexterity, decreases cooldown
-        - Wisdom, increases xp gain
-        - Precision, increases crit chance
-        - Ferocity, increases crit multiplier
-        - Recovery, increases hp regen
-        - Momentum, increases movement speed
 - More enemy types
 - Bosses after certain periods of time
+- Add pickups like attract orb, hearts,...
 - Add artifacts and artifact chests
 - Add artifact synergies
 - Add spell fusions
