@@ -85,7 +85,7 @@ export default class Spell extends SaveableObject {
             }
 
             if (specialLevel.options) {
-                if (this.optionsPicked[level.toString()]) {
+                if (this.optionsPicked[level.toString()] !== undefined) {
                     improvements.push(...specialLevel.options[this.optionsPicked[level.toString()]].attributeImprovements);
                 }
             } 

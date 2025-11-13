@@ -13,8 +13,24 @@ export default class Enemy extends SaveableObject {
         TANK: "tank",
         SPEEDER: "speeder",
         HUGE: "huge",
+        TANK_MINIBOSS: "tankMiniboss",
+        SPEEDER_MINIBOSS: "speederMiniboss",
+        TANK_BOSS: "tankBoss",
+        SPEEDER_BOSS: "speederBoss",
     }
+    static Tier = {
+        NORMAL: "normal",
+        MEDIUM: "medium",
+        HARD: "hard",
+        VERY_HARD: "veryHard",
+        MINIBOSS: "miniboss",
+        BOSS: "boss",
+    }
+    static normalSpawnTiers = [Enemy.Tier.NORMAL, Enemy.Tier.MEDIUM, Enemy.Tier.HARD, Enemy.Tier.VERY_HARD];
+    static minibossSpawnTiers = [Enemy.Tier.MINIBOSS];
+    static bossSpawnTiers = [Enemy.Tier.BOSS];
     static types = {
+        //Basic enemies (Red)
         [Enemy.Type.BASIC]: {
             weight: 1000,
             minSecondsToSpawn: 0,
@@ -22,12 +38,15 @@ export default class Enemy extends SaveableObject {
             shape: "circle",
             collisionShape: "circle",
             color: "red",
+            glowStrength: 0,
+            glowColor: "red",
             maxHealth: OmegaNum(1),
             size: 1,
             speed: 1,
             damage: OmegaNum(1),
             xp: OmegaNum(2),
             damageMultiplier: 1,
+            tier: Enemy.Tier.NORMAL,
         },
         [Enemy.Type.TANK]: {
             weight: 100,
@@ -36,12 +55,15 @@ export default class Enemy extends SaveableObject {
             shape: "hexagon",
             collisionShape: "circle",
             color: "red",
+            glowStrength: 0,
+            glowColor: "red",
             maxHealth: OmegaNum(2.5),
             size: 1.5,
             speed: 0.5,
             damage: OmegaNum(1),
             xp: OmegaNum(1),
             damageMultiplier: 1,
+            tier: Enemy.Tier.MEDIUM,
         },
         [Enemy.Type.SPEEDER]: {
             weight: 100,
@@ -50,12 +72,15 @@ export default class Enemy extends SaveableObject {
             shape: "triangle",
             collisionShape: "circle",
             color: "red",
+            glowStrength: 0,
+            glowColor: "red",
             maxHealth: OmegaNum(0.5),
             size: 1,
             speed: 1.5,
             damage: OmegaNum(1),
             xp: OmegaNum(2),
             damageMultiplier: 1,
+            tier: Enemy.Tier.MEDIUM,
         },
         [Enemy.Type.HUGE]: {
             weight: 50,
@@ -64,12 +89,85 @@ export default class Enemy extends SaveableObject {
             shape: "circle",
             collisionShape: "circle",
             color: "red",
+            glowStrength: 0,
+            glowColor: "red",
             maxHealth: OmegaNum(5),
             size: 3,
             speed: 0.5,
             damage: OmegaNum(1),
             xp: OmegaNum(3),
             damageMultiplier: 1,
+            tier: Enemy.Tier.HARD,
+        },
+        //Minibosses (Orange)
+        [Enemy.Type.TANK_MINIBOSS]: {
+            weight: 1000,
+            minSecondsToSpawn: 0,
+            maxSecondsToSpawn: -1,
+            shape: "hexagon",
+            collisionShape: "circle",
+            color: "orange",
+            glowStrength: 5,
+            glowColor: "red",
+            maxHealth: OmegaNum(10),
+            size: 2,
+            speed: 0.5,
+            damage: OmegaNum(2),
+            xp: OmegaNum(5),
+            damageMultiplier: 1,
+            tier: Enemy.Tier.MINIBOSS,
+        },
+        [Enemy.Type.SPEEDER_MINIBOSS]: {
+            weight: 1000,
+            minSecondsToSpawn: 0,
+            maxSecondsToSpawn: -1,
+            shape: "triangle",
+            collisionShape: "circle",
+            color: "orange",
+            glowStrength: 5,
+            glowColor: "yellow",
+            maxHealth: OmegaNum(5),
+            size: 2,
+            speed: 1.5,
+            damage: OmegaNum(2),
+            xp: OmegaNum(5),
+            damageMultiplier: 1,
+            tier: Enemy.Tier.MINIBOSS,
+        },
+        //Bosses (Yellow)
+        [Enemy.Type.TANK_BOSS]: {
+            weight: 1000,
+            minSecondsToSpawn: 0,
+            maxSecondsToSpawn: -1,
+            shape: "hexagon",
+            collisionShape: "circle",
+            color: "yellow",
+            glowStrength: 10,
+            glowColor: "red",
+            maxHealth: OmegaNum(20),
+            size: 3,
+            speed: 0.5,
+            damage: OmegaNum(3),
+            xp: OmegaNum(10),
+            damageMultiplier: 1,
+            tier: Enemy.Tier.BOSS,
+        },
+        [Enemy.Type.SPEEDER_BOSS]: {
+            weight: 1000,
+            minSecondsToSpawn: 0,
+            maxSecondsToSpawn: -1,
+            shape: "triangle",
+            collisionShape: "circle",
+            color: "yellow",
+            glowStrength: 10,
+            glowColor: "orange",
+            maxHealth: OmegaNum(10),
+            size: 2,
+            speed: 1.75,
+            damage: OmegaNum(3),
+            xp: OmegaNum(10),
+            damageMultiplier: 1,
+            tier: Enemy.Tier.BOSS,
         },
     }
 
@@ -169,6 +267,11 @@ export default class Enemy extends SaveableObject {
         amount = amount.mul(this.attributes.getValue(["damageMultiplier"]));
         this.hp = this.hp.sub(amount);
         Globals.instance.player.stats.damageDealt = Globals.instance.player.stats.damageDealt.add(amount);
+
+        if (Enemy.types[this.type].onTakeDamage) {
+            Enemy.types[this.type].onTakeDamage(this,amount,spellId);
+        }
+
         if (this.hp.lte(0)) {
             this.died();
         }
@@ -181,6 +284,9 @@ export default class Enemy extends SaveableObject {
             xp: this.attributes.getValue(["xp"]).toJSON(),
         }));
         Globals.instance.player.enemies.splice(Globals.instance.player.enemies.indexOf(this), 1);
+        if (Enemy.types[this.type].onDeath) {
+            Enemy.types[this.type].onDeath(this);
+        }
     }
 
     addEffect(id, durationSeconds, multiplier = 1) {
@@ -240,6 +346,13 @@ export default class Enemy extends SaveableObject {
             size:player.attributes.getValue(["size"]),
         })) {
             player.takeDamage(OmegaNum(this.attributes.getValue(["damage"]) * delta/1000),this,delta,true);
+            if (Enemy.types[this.type].onPlayerCollision) {
+                Enemy.types[this.type].onPlayerCollision(this,player,delta);
+            }
+        }
+
+        if (Enemy.types[this.type].onTick) {
+            Enemy.types[this.type].onTick(this,delta);
         }
     }
 
@@ -247,20 +360,46 @@ export default class Enemy extends SaveableObject {
         const size = this.attributes.getValue(["size"]);
         const color = Enemy.types[this.type].color;
         const screenPos = Globals.instance.player.getPositionOnScreen(this.position);
+        const glowAlpha = 0.5;
         switch (Enemy.types[this.type].shape) {
             case "circle":
+                if (Enemy.types[this.type].glowStrength > 0) {
+                    ctx.globalAlpha = glowAlpha;
+                    Rendering.renderCircle(ctx, screenPos, size + Enemy.types[this.type].glowStrength, Enemy.types[this.type].glowColor)
+                    ctx.globalAlpha = 1;
+                }
                 Rendering.renderCircle(ctx, screenPos, size, color);
                 break;
             case "rect":
+                if (Enemy.types[this.type].glowStrength > 0) {
+                    ctx.globalAlpha = glowAlpha;
+                    Rendering.renderSquare(ctx, screenPos, size + Enemy.types[this.type].glowStrength, Enemy.types[this.type].glowColor)
+                    ctx.globalAlpha = 1;
+                }
                 Rendering.renderSquare(ctx, screenPos, size, color);
                 break;
             case "triangle":
+                if (Enemy.types[this.type].glowStrength > 0) {
+                    ctx.globalAlpha = glowAlpha;
+                    Rendering.renderTriangle(ctx, screenPos, size + Enemy.types[this.type].glowStrength, Enemy.types[this.type].glowColor)
+                    ctx.globalAlpha = 1;
+                }
                 Rendering.renderTriangle(ctx, screenPos, size, color);
                 break;
             case "pentagon":
+                if (Enemy.types[this.type].glowStrength > 0) {
+                    ctx.globalAlpha = glowAlpha;
+                    Rendering.renderPentagon(ctx, screenPos, size + Enemy.types[this.type].glowStrength, Enemy.types[this.type].glowColor)
+                    ctx.globalAlpha = 1;
+                }
                 Rendering.renderPentagon(ctx, screenPos, size, color);
                 break;
             case "hexagon":
+                if (Enemy.types[this.type].glowStrength > 0) {
+                    ctx.globalAlpha = glowAlpha;
+                    Rendering.renderHexagon(ctx, screenPos, size + Enemy.types[this.type].glowStrength, Enemy.types[this.type].glowColor)
+                    ctx.globalAlpha = 1;
+                }
                 Rendering.renderHexagon(ctx, screenPos, size, color);
                 break;
         }
@@ -280,5 +419,87 @@ export default class Enemy extends SaveableObject {
             const effectX = healthBarPos.x + i * effectSize + effectSize / 2; // start from left
             Rendering.renderRectangle(ctx, {x: effectX, y: effectY + effectSize / 2}, effectSize, effectSize, this.effects[i].color);
         }
+
+        if (Enemy.types[this.type].onRender) {
+            Enemy.types[this.type].onRender(ctx, this);
+        }
+    }
+
+    static pickNormalEnemy() {
+        let type = "";
+        let totalWeight = 0;
+        let spawningEnemies = [];
+
+        for (let [enemyKey,enemyType] of Object.entries(Enemy.types)) {
+            if (!(enemyType.minSecondsToSpawn <= Globals.instance.player.timeRunning/1000 && (enemyType.maxSecondsToSpawn === -1 || enemyType.maxSecondsToSpawn >= Globals.instance.player.timeRunning/1000))) continue;
+            if (!Enemy.normalSpawnTiers.includes(enemyType.tier)) continue;
+            totalWeight += enemyType.weight;
+            spawningEnemies.push(enemyKey);
+        }
+
+        if (spawningEnemies.length === 0) return "";
+
+        let random = Math.random() * totalWeight;
+        let currentWeight = 0;
+        for (let enemyKey of spawningEnemies) {
+            currentWeight += Enemy.types[enemyKey].weight;
+            if (random < currentWeight) {
+                type = enemyKey;
+                break;
+            }
+        }
+        return type;
+    }
+
+    static pickMinibossEnemy() {
+        let type = "";
+        let totalWeight = 0;
+        let spawningEnemies = [];
+
+        for (let [enemyKey,enemyType] of Object.entries(Enemy.types)) {
+            if (!(enemyType.minSecondsToSpawn <= Globals.instance.player.timeRunning/1000 && (enemyType.maxSecondsToSpawn === -1 || enemyType.maxSecondsToSpawn >= Globals.instance.player.timeRunning/1000))) continue;
+            if (!Enemy.minibossSpawnTiers.includes(enemyType.tier)) continue;
+            totalWeight += enemyType.weight;
+            spawningEnemies.push(enemyKey);
+        }
+
+        if (spawningEnemies.length === 0) return "";
+
+        let random = Math.random() * totalWeight;
+        let currentWeight = 0;
+        for (let enemyKey of spawningEnemies) {
+            currentWeight += Enemy.types[enemyKey].weight;
+            if (random < currentWeight) {
+                type = enemyKey;
+                break;
+            }
+        }
+        return type;
+    }
+
+    static pickBossEnemy() {
+        let type = "";
+        let totalWeight = 0;
+        let spawningEnemies = [];
+
+        for (let [enemyKey,enemyType] of Object.entries(Enemy.types)) {
+            if (!(enemyType.minSecondsToSpawn <= Globals.instance.player.timeRunning/1000 && (enemyType.maxSecondsToSpawn === -1 || enemyType.maxSecondsToSpawn >= Globals.instance.player.timeRunning/1000))) continue;
+            if (!Enemy.bossSpawnTiers.includes(enemyType.tier)) continue;
+            totalWeight += enemyType.weight;
+            spawningEnemies.push(enemyKey);
+        }
+
+        if (spawningEnemies.length === 0) return "";
+
+        let random = Math.random() * totalWeight;
+        let currentWeight = 0;
+        for (let enemyKey of spawningEnemies) {
+            currentWeight += Enemy.types[enemyKey].weight;
+            if (random < currentWeight) {
+                type = enemyKey;
+                break;
+            }
+        }
+        return type;
     }
 }

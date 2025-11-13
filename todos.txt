@@ -1,8 +1,7 @@
 Actual Content and making the game fun
-- Bosses after certain periods of time
-- Minibosses with special abilities like splitting on death, healing self, healing nearby enemies, explosion on death
-- Add artifacts and artifact chests
+- Add artifacts and artifact chests, multiple chest tiers, luck attribute
 - Add artifact synergies
 - Add spell fusions
 - Make collected orbs a currency for a randomly spawning trader
+- Add special enemies like splitting on death, healing self, healing nearby enemies, explosion on death
 - Add some specific win condition, like maybe a special artifact. On win, unlock meta progression which is basically an incremental game

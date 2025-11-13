@@ -32,6 +32,8 @@ export default class Player extends SaveableObject {
         projectilesShot: 0,
     }
     pickupsTimeSinceLastSpawn = {}
+    secondsSinceLastBoss = 0;
+    secondsSinceLastMiniboss = 0;
 
     enemies = []
     projectiles = []
@@ -70,6 +72,8 @@ export default class Player extends SaveableObject {
         for (let key of Object.keys(Constants.PICKUPS)) {
             this.pickupsTimeSinceLastSpawn[key] = data.pickupsTimeSinceLastSpawn?.[key] || 0;
         }
+        this.secondsSinceLastBoss = data.secondsSinceLastBoss || 0;
+        this.secondsSinceLastMiniboss = data.secondsSinceLastMiniboss || 0;
 
         this.attributes = new Attributes(this);
         this.attributes.recreate();
@@ -104,6 +108,8 @@ export default class Player extends SaveableObject {
                 projectilesShot: this.stats.projectilesShot,
             },
             pickupsTimeSinceLastSpawn: this.pickupsTimeSinceLastSpawn,
+            secondsSinceLastBoss: this.secondsSinceLastBoss,
+            secondsSinceLastMiniboss: this.secondsSinceLastMiniboss,
         }
     }
 
@@ -197,6 +203,8 @@ export default class Player extends SaveableObject {
             }, name: "Enemy Stats"},
             secondsToDoubleEnemyStats: {baseValue: 3*60, name: "Seconds To Double Enemy Stats"},
             secondsToDoubleEnemySpawnChance: {baseValue: 7.5*60, name: "Seconds To Double Enemy Spawn Chance"},
+            secondsPerBoss: {baseValue: 5*60, name: "Seconds Per Boss"},
+            secondsPerMiniboss: {baseValue: 3*60, name: "Seconds Per Miniboss"},
         }
     }
 
@@ -246,16 +254,16 @@ export default class Player extends SaveableObject {
     }
 
     tick(delta) {
-        for (let enemy of this.enemies) {
+        for (let enemy of [...this.enemies]) {
             enemy.tick(delta);
         }
-        for (let projectile of this.projectiles) {
+        for (let projectile of [...this.projectiles]) {
             projectile.tick(delta);
         }
-        for (let xpOrb of this.xpOrbs) {
+        for (let xpOrb of [...this.xpOrbs]) {
             xpOrb.tick(delta);
         }
-        for (let pickup of this.pickups) {
+        for (let pickup of [...this.pickups]) {
             pickup.tick(delta);
         }
         for (let spell of Object.values(this.spells)) {
@@ -277,30 +285,36 @@ export default class Player extends SaveableObject {
     }
 
     spawnTick(delta) {
+        this.secondsSinceLastBoss += delta/1000;
+        this.secondsSinceLastMiniboss += delta/1000;
+        const secondsPerBoss = this.attributes.getValue(["secondsPerBoss"]);
+        const secondsPerMiniboss = this.attributes.getValue(["secondsPerMiniboss"]);
+        const spawnBoss = this.secondsSinceLastBoss >= secondsPerBoss;
+        const spawnMiniboss = this.secondsSinceLastMiniboss >= secondsPerMiniboss;
+
+        if (spawnBoss) {
+            this.secondsSinceLastBoss = 0;
+            const bossType = Enemy.pickBossEnemy();
+            if (bossType !== "") this.spawnEnemy(bossType);
+        }
+        if (spawnMiniboss) {
+            this.secondsSinceLastMiniboss = 0;
+            if (!spawnBoss) {
+                const minibossType = Enemy.pickMinibossEnemy();
+                if (minibossType !== "") this.spawnEnemy(minibossType);
+            }
+        }
+
         const spawnChance = Constants.baseSpawnChance * (2 ** (this.timeRunning/(this.attributes.getValue(["secondsToDoubleEnemySpawnChance"])*1000)));
         if (Math.random() > spawnChance*delta/1000) return;
 
-        const statsMultiplier = 2 ** (this.timeRunning/(this.attributes.getValue(["secondsToDoubleEnemyStats"])*1000));
+        const type = Enemy.pickNormalEnemy();
+        if (type === "") return;
+        this.spawnEnemy(type);
+    }
 
-        let type = "basic";
-        let totalWeight = 0;
-        let spawningEnemies = [];
-        for (let [enemyKey,enemyType] of Object.entries(Enemy.types)) {
-            if (enemyType.minSecondsToSpawn <= this.timeRunning/1000 && (enemyType.maxSecondsToSpawn === -1 || enemyType.maxSecondsToSpawn >= this.timeRunning/1000)) {
-                totalWeight += enemyType.weight;
-                spawningEnemies.push(enemyKey);
-            }
-        }
-        if (spawningEnemies.length === 0) return;
-        let random = Math.random() * totalWeight;
-        let currentWeight = 0;
-        for (let enemyKey of spawningEnemies) {
-            currentWeight += Enemy.types[enemyKey].weight;
-            if (random < currentWeight) {
-                type = enemyKey;
-                break;
-            }
-        }
+    spawnEnemy(type) {
+        const statsMultiplier = 2 ** (this.timeRunning/(this.attributes.getValue(["secondsToDoubleEnemyStats"])*1000));
 
         const width = Globals.instance.virtualSize.width;
         const height = Globals.instance.virtualSize.height;
@@ -325,14 +339,17 @@ export default class Player extends SaveableObject {
         x += this.position.x - width / 2
         y += this.position.y - height / 2
 
-        this.enemies.push(new Enemy().load({
+        const enemy = new Enemy().load({
             position: {
                 x,
                 y,
             },
             type,
             statsMultiplier,
-        }).fillHp());
+        }).fillHp();
+
+        this.enemies.push(enemy);
+        return enemy;
     }
 
     pickupsSpawnTick(delta) {

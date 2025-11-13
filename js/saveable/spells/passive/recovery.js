@@ -7,7 +7,7 @@ export default class Recovery extends PassiveSpell {
 
     getBaseAttributeImprovements() {
         return [
-            new AttributeImprovement().loadAdvanced(["healthRegeneration"], AttributeModifier.TYPE.ADD, 0.2)
+            new AttributeImprovement().loadAdvanced(["healthRegeneration"], AttributeModifier.TYPE.ADD, 0.05)
         ]
     }
     getAttributeImprovementsPerLevel() {
