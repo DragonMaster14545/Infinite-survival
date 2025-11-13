@@ -26,6 +26,8 @@ import Shield from "./saveable/spells/active/shield.js";
 import Earthquake from "./saveable/spells/active/earthquake.js";
 import Cyclone from "./saveable/spells/active/cyclone.js";
 import DragonsBreath from "./saveable/spells/active/dragons_breath.js";
+import Heart from "./saveable/pickups/heart.js";
+import AttractOrb from "./saveable/pickups/attract_orb.js";
 
 export default class Constants {
     static SPELLS = {
@@ -72,6 +74,10 @@ export default class Constants {
         stunned: Stunned,
         frozen: Frozen,
     };
+    static PICKUPS = {
+        heart: Heart,
+        attractOrb: AttractOrb,
+    }
 
     static playerColor = "blue";
     

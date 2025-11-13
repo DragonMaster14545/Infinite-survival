@@ -1,3 +1,5 @@
+import Colors from "./colors.js";
+
 export default class Rendering {
     static renderCircle(ctx, center, diameter, color) {
         ctx.fillStyle = color;
@@ -65,5 +67,30 @@ export default class Rendering {
         }
         ctx.closePath();
         ctx.fill();
+    }
+
+        static renderHeart(ctx, center, size, color) {
+        const topCurveHeight = size * 0.3;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(center.x, center.y + size / 4);
+        ctx.bezierCurveTo(center.x - size / 2, center.y - topCurveHeight, center.x - size, center.y + size / 3, center.x, center.y + size);
+        ctx.bezierCurveTo(center.x + size, center.y + size / 3, center.x + size / 2, center.y - topCurveHeight, center.x, center.y + size / 4);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    static renderOrb(ctx, center, size, color) {
+        const hsl = Colors.hexToHsl(color);
+        const brighter = Colors.hslToHex(hsl.h, hsl.s, Math.min(hsl.l + 15, 100));
+
+        const outerRadius = size / 2;
+        const innerRadius = size / 3;
+
+        // outer glow (brighter)
+        Rendering.renderCircle(ctx, center, outerRadius, brighter);
+
+        // inner core
+        Rendering.renderCircle(ctx, center, innerRadius, color);
     }
 }

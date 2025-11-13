@@ -48,9 +48,14 @@ export default class XpOrb extends SaveableObject {
         
         const design = this.getDesign();
         if (Collisions.doesCollide({x: this.position.x, y: this.position.y, size: design.size, shape: "circle"}, {x: player.position.x, y: player.position.y, size: player.attributes.getValue(["size"]), shape: "circle"})) {
-            player.gainXp(this.xp);
-            this.died();
+            this.collected();
         }
+    }
+
+    collected() {
+        const player = Globals.instance.player;
+        player.gainXp(this.xp);
+        this.died();        
     }
 
     died() {

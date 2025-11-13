@@ -1,8 +1,8 @@
 Actual Content and making the game fun
 - More enemy types
 - Bosses after certain periods of time
-- Add pickups like attract orb, hearts,...
 - Add artifacts and artifact chests
 - Add artifact synergies
 - Add spell fusions
+- Make collected orbs a currency for a randomly spawning trader
 - Add some specific win condition, like maybe a special artifact. On win, unlock meta progression which is basically an incremental game

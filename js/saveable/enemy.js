@@ -209,6 +209,15 @@ export default class Enemy extends SaveableObject {
             case "rect":
                 Rendering.renderSquare(ctx, screenPos, size, color);
                 break;
+            case "triangle":
+                Rendering.renderTriangle(ctx, screenPos, size, color);
+                break;
+            case "pentagon":
+                Rendering.renderPentagon(ctx, screenPos, size, color);
+                break;
+            case "hexagon":
+                Rendering.renderHexagon(ctx, screenPos, size, color);
+                break;
         }
         // Render health bar
         const healthBarWidthMultiplier = this.hp.div(this.attributes.getValue(["maxHealth"])).toNumber();

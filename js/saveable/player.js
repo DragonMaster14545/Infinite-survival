@@ -31,10 +31,12 @@ export default class Player extends SaveableObject {
         enemiesKilled: 0,
         projectilesShot: 0,
     }
+    pickupsTimeSinceLastSpawn = {}
 
     enemies = []
     projectiles = []
     xpOrbs = []
+    pickups = []
 
     animations = []
 
@@ -55,6 +57,7 @@ export default class Player extends SaveableObject {
         this.enemies = (data.enemies || []).map(enemy => new Enemy().load(enemy));
         this.projectiles = (data.projectiles || []).map(projectile => new Projectile().load(projectile));
         this.xpOrbs = (data.xpOrbs || []).map(xpOrb => new XpOrb().load(xpOrb));
+        this.pickups = (data.pickups || []).map(pickup => new Constants.PICKUPS[pickup.type]().load(pickup, pickup.type));
         this.timeRunning = data.timeRunning || 0;
         this.stats = {
             damageDealt: data.stats?.damageDealt ? OmegaNum.fromObject(data.stats.damageDealt) : OmegaNum(0),
@@ -63,6 +66,9 @@ export default class Player extends SaveableObject {
             levelUpsReceived: data.stats?.levelUpsReceived || 0,
             enemiesKilled: data.stats?.enemiesKilled || 0,
             projectilesShot: data.stats?.projectilesShot || 0,
+        }
+        for (let key of Object.keys(Constants.PICKUPS)) {
+            this.pickupsTimeSinceLastSpawn[key] = data.pickupsTimeSinceLastSpawn?.[key] || 0;
         }
 
         this.attributes = new Attributes(this);
@@ -87,6 +93,7 @@ export default class Player extends SaveableObject {
             enemies: this.enemies.map(enemy => enemy.save()),
             projectiles: this.projectiles.map(projectile => projectile.save()),
             xpOrbs: this.xpOrbs.map(xpOrb => xpOrb.save()),
+            pickups: this.pickups.map(pickup => pickup.save()),
             timeRunning: this.timeRunning,
             stats: {
                 damageDealt: this.stats.damageDealt.toJSON(),
@@ -95,7 +102,8 @@ export default class Player extends SaveableObject {
                 levelUpsReceived: this.stats.levelUpsReceived,
                 enemiesKilled: this.stats.enemiesKilled,
                 projectilesShot: this.stats.projectilesShot,
-            }
+            },
+            pickupsTimeSinceLastSpawn: this.pickupsTimeSinceLastSpawn,
         }
     }
 
@@ -146,6 +154,14 @@ export default class Player extends SaveableObject {
             }, name: Constants.ELEMENTS[element].name}
         }
 
+        let pickupStats = {}
+        for (let pickup of Object.keys(Constants.PICKUPS)) {
+            const instance = new Constants.PICKUPS[pickup]();
+            pickupStats[pickup] = {subAttributes: {
+                spawnTime: {baseValue: instance.defaultSpawnTime, name: instance.name + " Spawn Time"},
+            }, name: instance.name}
+        }
+
         return {
             maxHealth: {baseValue: OmegaNum(10), name: "Max Health"},
             size: {baseValue: 20, name: "Size"},
@@ -162,12 +178,14 @@ export default class Player extends SaveableObject {
             damageReflection: {baseValue: 0, name: "Damage Reflection"},
             visionRange: {baseValue: 1, name: "Vision Range"},
             speedMultiplier: {baseValue: 1, name: "Speed Multiplier"},
+            heartHealingAmount: {baseValue: OmegaNum(5), name: "Heart Healing Amount"},
 
             spellBaseStats: {subAttributes: spellBaseStats, name: "Spell Base Stats"},
             spellStats: {subAttributes: spellStats, name: "Spell Stats"},
             generalSpellStats: {subAttributes: generalSpellStats, name: "General Spell Stats"},
 
             elementStats: {subAttributes: elementStats, name: "Element Stats"},
+            pickupStats: {subAttributes: pickupStats, name: "Pickup Stats"},
 
             enemyStats: {subAttributes: {
                 maxHealth: {baseValue: OmegaNum(1)},
@@ -202,9 +220,8 @@ export default class Player extends SaveableObject {
                 for (let key of Object.keys(Constants.SPELLS)) {
                     let spell = this.spells[key];
                     if (!(spell.level > 0)) continue;
-                    this.attributes.addImprovements(spell.getBaseAttributeImprovements(), source);
-                    //Start of i at 1 here, because for actual level 1, we already got the base modifiers
-                    for (let i = 1; i < spell.level; i++) {
+                    //Start of i at 1 here, because we don't have any attribute improvements at level 0
+                    for (let i = 1; i <= spell.level; i++) {
                         this.attributes.addImprovements(spell.getLevelAttributeImprovements(i), source);
                     }
                 }
@@ -238,6 +255,9 @@ export default class Player extends SaveableObject {
         for (let xpOrb of this.xpOrbs) {
             xpOrb.tick(delta);
         }
+        for (let pickup of this.pickups) {
+            pickup.tick(delta);
+        }
         for (let spell of Object.values(this.spells)) {
             if (!(spell.level > 0)) continue;
             spell.tick(delta);
@@ -250,6 +270,7 @@ export default class Player extends SaveableObject {
             this.animations.splice(this.animations.indexOf(animation), 1);
         }
         this.spawnTick(delta);
+        this.pickupsSpawnTick(delta);
         this.moveTick(delta);
 
         this.heal(this.attributes.getValue(["healthRegeneration"]).mul(delta/1000));
@@ -314,6 +335,32 @@ export default class Player extends SaveableObject {
         }).fillHp());
     }
 
+    pickupsSpawnTick(delta) {
+        for (let key of Object.keys(Constants.PICKUPS)) {
+            this.pickupsTimeSinceLastSpawn[key] += delta/1000;
+            if (this.pickupsTimeSinceLastSpawn[key] >= this.attributes.getValue(["pickupStats", key, "spawnTime"])) {
+                this.pickupsTimeSinceLastSpawn[key] = 0;
+
+                const width = Globals.instance.virtualSize.width;
+                const height = Globals.instance.virtualSize.height;
+
+                let x = Math.random() * width;
+                let y = Math.random() * height;
+
+                // Convert from screen-relative to world coordinates
+                x += this.position.x - width / 2;
+                y += this.position.y - height / 2;
+
+                this.pickups.push(new Constants.PICKUPS[key]().load({
+                    position: {
+                        x,
+                        y,
+                    }
+                },key));
+            }
+        }
+    }
+
     moveTick(delta) {
         let speed = this.attributes.getValue(["speed"]) * delta / 1000;
         let dx = 0, dy = 0;
@@ -368,7 +415,6 @@ export default class Player extends SaveableObject {
     }
 
     async levelUp() {
-        console.log("Leveling up");
         this.stats.levelUpsReceived++;
         this.level++;
     
@@ -499,6 +545,9 @@ export default class Player extends SaveableObject {
     render(ctx) {
         for (let xpOrb of this.xpOrbs) {
             xpOrb.render(ctx);
+        }
+        for (let pickup of this.pickups) {
+            pickup.render(ctx);
         }
         for (let enemy of this.enemies) {
             enemy.render(ctx);

@@ -73,6 +73,9 @@ export default class Spell extends SaveableObject {
 
     getLevelAttributeImprovements(level) {
         if (level <= 0) return [];
+        if (level == 1) {
+            return this.getBaseAttributeImprovements();
+        }
 
         let improvements = [];
         const specialLevel = this.getSpecialLevels()[level.toString()];
