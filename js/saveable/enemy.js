@@ -44,7 +44,7 @@ export default class Enemy extends SaveableObject {
             size: 1,
             speed: 1,
             damage: OmegaNum(1),
-            xp: OmegaNum(2),
+            xp: OmegaNum(1),
             damageMultiplier: 1,
             tier: Enemy.Tier.NORMAL,
         },
@@ -61,7 +61,7 @@ export default class Enemy extends SaveableObject {
             size: 1.5,
             speed: 0.5,
             damage: OmegaNum(1),
-            xp: OmegaNum(1),
+            xp: OmegaNum(2),
             damageMultiplier: 1,
             tier: Enemy.Tier.MEDIUM,
         },
@@ -116,6 +116,9 @@ export default class Enemy extends SaveableObject {
             xp: OmegaNum(5),
             damageMultiplier: 1,
             tier: Enemy.Tier.MINIBOSS,
+            onDeath: (self) => {
+                Globals.instance.player.spawnPickup("reinforcedChest", self.position);
+            },
         },
         [Enemy.Type.SPEEDER_MINIBOSS]: {
             weight: 1000,
@@ -133,6 +136,9 @@ export default class Enemy extends SaveableObject {
             xp: OmegaNum(5),
             damageMultiplier: 1,
             tier: Enemy.Tier.MINIBOSS,
+            onDeath: (self) => {
+                Globals.instance.player.spawnPickup("reinforcedChest", self.position);
+            },
         },
         //Bosses (Yellow)
         [Enemy.Type.TANK_BOSS]: {
@@ -151,6 +157,9 @@ export default class Enemy extends SaveableObject {
             xp: OmegaNum(10),
             damageMultiplier: 1,
             tier: Enemy.Tier.BOSS,
+            onDeath: (self) => {
+                Globals.instance.player.spawnPickup("legendaryChest", self.position);
+            },
         },
         [Enemy.Type.SPEEDER_BOSS]: {
             weight: 1000,
@@ -168,6 +177,9 @@ export default class Enemy extends SaveableObject {
             xp: OmegaNum(10),
             damageMultiplier: 1,
             tier: Enemy.Tier.BOSS,
+            onDeath: (self) => {
+                Globals.instance.player.spawnPickup("legendaryChest", self.position);
+            },
         },
     }
 
@@ -421,7 +433,7 @@ export default class Enemy extends SaveableObject {
         }
 
         if (Enemy.types[this.type].onRender) {
-            Enemy.types[this.type].onRender(ctx, this);
+            Enemy.types[this.type].onRender(this, ctx);
         }
     }
 

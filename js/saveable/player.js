@@ -9,6 +9,7 @@ import Rendering from "../utils/rendering.js";
 import Globals from "../globals.js";
 import OmegaNum from "../lib/OmegaNum.js";
 import { renderChoiceMenu } from "../ui/ui.js";
+import Artifact from "./artifacts/artifact.js";
 
 export default class Player extends SaveableObject {
     /** @type Attributes */
@@ -34,6 +35,8 @@ export default class Player extends SaveableObject {
     pickupsTimeSinceLastSpawn = {}
     secondsSinceLastBoss = 0;
     secondsSinceLastMiniboss = 0;
+    /** @type {Object<string, Artifact>} */
+    artifacts = {}
 
     enemies = []
     projectiles = []
@@ -55,7 +58,12 @@ export default class Player extends SaveableObject {
                 console.error("Failed to load spell",key);
             }
         }
-
+        for (let key of Object.keys(Constants.ARTIFACTS)) {
+            this.artifacts[key] = new Constants.ARTIFACTS[key]().load((data.artifacts || {})[key] || {}, key);
+            if (!this.artifacts[key]) {
+                console.error("Failed to load artifact",key);
+            }
+        }
         this.enemies = (data.enemies || []).map(enemy => new Enemy().load(enemy));
         this.projectiles = (data.projectiles || []).map(projectile => new Projectile().load(projectile));
         this.xpOrbs = (data.xpOrbs || []).map(xpOrb => new XpOrb().load(xpOrb));
@@ -86,6 +94,11 @@ export default class Player extends SaveableObject {
         for (let key of Object.keys(Constants.SPELLS)) {
             spellsToSave[key] = this.spells[key].save();
         }
+        let artifactsToSave = {}
+        for (let key of Object.keys(Constants.ARTIFACTS)) {
+            artifactsToSave[key] = this.artifacts[key].save();
+        }
+
         return {
             health: this.health.toJSON(),
             level: this.level,
@@ -94,6 +107,7 @@ export default class Player extends SaveableObject {
             position: this.position,
             lastDirection: this.lastDirection,
             spells: spellsToSave,
+            artifacts: artifactsToSave,
             enemies: this.enemies.map(enemy => enemy.save()),
             projectiles: this.projectiles.map(projectile => projectile.save()),
             xpOrbs: this.xpOrbs.map(xpOrb => xpOrb.save()),
@@ -147,8 +161,8 @@ export default class Player extends SaveableObject {
             let baseStats = this.spells[key].getBaseStats();
             let attributesToAdd = {}
             for (let stat of Object.keys(baseStats)) {
-                attributesToAdd[stat] = {baseValue: baseStats[stat], name: generalSpellStats[stat].name}
-                spellStats[key].subAttributes[stat] = {baseValue: 0, name: generalSpellStats[stat].name}
+                attributesToAdd[stat] = {baseValue: baseStats[stat], name: this.spells[key].name + " " + generalSpellStats[stat].name}
+                spellStats[key].subAttributes[stat] = {baseValue: 0, name: this.spells[key].name + " " + generalSpellStats[stat].name}
             }
             spellBaseStats[key] = {subAttributes: attributesToAdd, name: this.spells[key].name + " Base Stats"};
         }
@@ -185,6 +199,8 @@ export default class Player extends SaveableObject {
             visionRange: {baseValue: 1, name: "Vision Range"},
             speedMultiplier: {baseValue: 1, name: "Speed Multiplier"},
             heartHealingAmount: {baseValue: OmegaNum(5), name: "Heart Healing Amount"},
+            artifactLuck: {baseValue: 0, name: "Artifact Luck"},
+            artifactOptionsChance: {baseValue: 3, name: "Artifact Options Chance"},
 
             spellBaseStats: {subAttributes: spellBaseStats, name: "Spell Base Stats"},
             spellStats: {subAttributes: spellStats, name: "Spell Stats"},
@@ -194,12 +210,12 @@ export default class Player extends SaveableObject {
             pickupStats: {subAttributes: pickupStats, name: "Pickup Stats"},
 
             enemyStats: {subAttributes: {
-                maxHealth: {baseValue: OmegaNum(1)},
-                size: {baseValue: 20},
-                speed: {baseValue: 40},
-                damage: {baseValue: OmegaNum(1)},
-                xp: {baseValue: OmegaNum(1)},
-                damageMultiplier:{baseValue:1},
+                maxHealth: {baseValue: OmegaNum(1), name: "Enemy Max Health"},
+                size: {baseValue: 20, name: "Enemy Size"},
+                speed: {baseValue: 40, name: "Enemy Speed"},
+                damage: {baseValue: OmegaNum(1), name: "Enemy Damage"},
+                xp: {baseValue: OmegaNum(1), name: "Enemy XP"},
+                damageMultiplier:{baseValue:1, name: "Enemy Damage Multiplier"},
             }, name: "Enemy Stats"},
             secondsToDoubleEnemyStats: {baseValue: 3*60, name: "Seconds To Double Enemy Stats"},
             secondsToDoubleEnemySpawnChance: {baseValue: 7.5*60, name: "Seconds To Double Enemy Spawn Chance"},
@@ -234,6 +250,15 @@ export default class Player extends SaveableObject {
                     }
                 }
                 break;
+            case "artifacts":
+                for (let key of Object.keys(Constants.ARTIFACTS)) {
+                    let artifact = this.artifacts[key];
+                    if (!(artifact.amount > 0)) continue;
+                    for (let i = 1; i <= artifact.amount; i++) {
+                        this.attributes.addImprovements(artifact.getAttributeImprovements(), source);
+                    }
+                }
+                break;
         }
     }
 
@@ -245,6 +270,7 @@ export default class Player extends SaveableObject {
             "spellBaseStats",
             //Actual stats added by spell levels and passive spells
             "spells",
+            "artifacts",
         ]
     }
 
@@ -269,6 +295,10 @@ export default class Player extends SaveableObject {
         for (let spell of Object.values(this.spells)) {
             if (!(spell.level > 0)) continue;
             spell.tick(delta);
+        }
+        for (let artifact of Object.values(this.artifacts)) {
+            if (!(artifact.amount > 0)) continue;
+            artifact.tick(delta);
         }
         let animationsToRemove = [];
         for (let animation of this.animations) {
@@ -354,28 +384,34 @@ export default class Player extends SaveableObject {
 
     pickupsSpawnTick(delta) {
         for (let key of Object.keys(Constants.PICKUPS)) {
+            
             this.pickupsTimeSinceLastSpawn[key] += delta/1000;
-            if (this.pickupsTimeSinceLastSpawn[key] >= this.attributes.getValue(["pickupStats", key, "spawnTime"])) {
+            const spawnTime = this.attributes.getValue(["pickupStats", key, "spawnTime"]); 
+            if (this.pickupsTimeSinceLastSpawn[key] >= spawnTime && spawnTime !== -1) {
                 this.pickupsTimeSinceLastSpawn[key] = 0;
 
-                const width = Globals.instance.virtualSize.width;
-                const height = Globals.instance.virtualSize.height;
-
-                let x = Math.random() * width;
-                let y = Math.random() * height;
-
-                // Convert from screen-relative to world coordinates
-                x += this.position.x - width / 2;
-                y += this.position.y - height / 2;
-
-                this.pickups.push(new Constants.PICKUPS[key]().load({
-                    position: {
-                        x,
-                        y,
-                    }
-                },key));
+                this.spawnPickup(key);
             }
         }
+    }
+
+    spawnPickup(key, forcedPosition = {}) {
+        const width = Globals.instance.virtualSize.width;
+        const height = Globals.instance.virtualSize.height;
+
+        let x = Math.random() * width;
+        let y = Math.random() * height;
+
+        // Convert from screen-relative to world coordinates
+        x += this.position.x - width / 2;
+        y += this.position.y - height / 2;
+
+        this.pickups.push(new Constants.PICKUPS[key]().load({
+            position: {
+                x: forcedPosition.x || x,
+                y: forcedPosition.y || y,
+            }
+        },key));
     }
 
     moveTick(delta) {
@@ -416,21 +452,6 @@ export default class Player extends SaveableObject {
         }
     }
 
-    getLevelUpOptionsAmount() {
-        let levelUpOptionsChance = this.attributes.getValue(["levelUpOptionsChance"]);
-        
-        let levelUpOptionsAmount = 0
-        while (levelUpOptionsChance > 0) {
-            if (Math.random() < levelUpOptionsChance) {
-                levelUpOptionsAmount++;
-            }
-            levelUpOptionsChance--;
-        }
-        levelUpOptionsAmount = Math.max(levelUpOptionsAmount, 1);
-
-        return levelUpOptionsAmount;
-    }
-
     async levelUp() {
         this.stats.levelUpsReceived++;
         this.level++;
@@ -440,6 +461,22 @@ export default class Player extends SaveableObject {
             spellsAvailable = Object.keys(Constants.SPELLS);
         }
         await this.openSpellPickMenu(spellsAvailable);
+    }
+
+    evalChance(chance) {
+        let output = 0
+        while (chance > 0) {
+            if (Math.random() < chance) {
+                output++;
+            }
+            chance--;
+        }
+        return output;
+    }
+
+    getLevelUpOptionsAmount() {
+        let levelUpOptionsChance = this.attributes.getValue(["levelUpOptionsChance"]);
+        return Math.max(this.evalChance(levelUpOptionsChance), 1);
     }
 
     async openSpellPickMenu(spellsAvailable = Object.keys(Constants.SPELLS)) {
@@ -513,6 +550,57 @@ export default class Player extends SaveableObject {
         }));
     }
 
+    getArtifactOptions() {
+        let artifactOptionsChance = this.attributes.getValue(["artifactOptionsChance"]);
+        return Math.max(this.evalChance(artifactOptionsChance), 1);
+    }
+
+    async openArtifactPickMenu(minRarity = Artifact.Rarity.COMMON, maxRarity = Artifact.Rarity.UNCOMMON, extraLuck = 0, luckMultiplier = 1) {
+        const luck = extraLuck + this.attributes.getValue(["artifactLuck"]) * luckMultiplier;
+
+        let totalWeight = 0;
+        const possibleArtifacts = {};
+        for (let artifactKey of Object.keys(Constants.ARTIFACTS)) {
+            if (this.artifacts[artifactKey].amount >= this.artifacts[artifactKey].maxAmount && this.artifacts[artifactKey].maxAmount != -1) continue;
+            if (Constants.ARTIFACTS[artifactKey].rarity < minRarity) continue;
+            if (Constants.ARTIFACTS[artifactKey].rarity > maxRarity) continue;
+
+            possibleArtifacts[artifactKey] = Math.pow(this.artifacts[artifactKey].weight, 1 / (1 + luck));
+            totalWeight += possibleArtifacts[artifactKey];
+        }
+
+        if (Object.keys(possibleArtifacts).length === 0) return;
+
+        const artifactOptionsAmount = this.getArtifactOptions();
+        let pickedArtifacts = []
+        for (let i = 0; i < artifactOptionsAmount; i++) {
+            const randomWeight = Math.random() * totalWeight;
+            let currentWeight = 0;
+            for (let artifactKey of Object.keys(possibleArtifacts)) {
+                currentWeight += possibleArtifacts[artifactKey];
+                if (randomWeight < currentWeight) {
+                    if (pickedArtifacts.includes(artifactKey) && Object.keys(possibleArtifacts).length >= artifactOptionsAmount) {
+                        i--;
+                        continue;
+                    }
+                    pickedArtifacts.push(artifactKey);
+                    break;
+                }
+            }
+        }
+
+        await renderChoiceMenu(pickedArtifacts.map(artifactKey => {
+            return {
+                title: `<span style='color: ${Artifact.rarities[this.artifacts[artifactKey].rarity].color}'>${this.artifacts[artifactKey].name}</span>`,
+                description: this.artifacts[artifactKey].getAttributeImprovementsFormated(),
+                onClick: () => {
+                    this.artifacts[artifactKey].amount++;
+                    this.attributes.recollect();
+                }
+            }
+        }));
+    }
+
     takeDamage(damage,source,delta,canEvade = false) {
         if (canEvade && Math.random() < this.attributes.getValue(["evasion"])) {
             return;
@@ -575,6 +663,10 @@ export default class Player extends SaveableObject {
         for (let spell of Object.values(this.spells)) {
             if (spell.level === 0) continue;
             spell.render(ctx);
+        }
+        for (let artifact of Object.values(this.artifacts)) {
+            if (artifact.amount === 0) continue;
+            artifact.render(ctx);
         }
         for (let animation of this.animations) {
             animation.render(ctx);

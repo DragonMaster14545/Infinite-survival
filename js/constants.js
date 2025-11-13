@@ -28,6 +28,10 @@ import Cyclone from "./saveable/spells/active/cyclone.js";
 import DragonsBreath from "./saveable/spells/active/dragons_breath.js";
 import Heart from "./saveable/pickups/heart.js";
 import AttractOrb from "./saveable/pickups/attract_orb.js";
+import BasicChest from "./saveable/pickups/chests/basic_chest.js";
+import ReinforcedChest from "./saveable/pickups/chests/reinforced_chest.js";
+import LegendaryChest from "./saveable/pickups/chests/legendary_chest.js";
+import BasicArtifacts from "./saveable/artifacts/basic_artifacts.js";
 
 export default class Constants {
     static SPELLS = {
@@ -77,6 +81,12 @@ export default class Constants {
     static PICKUPS = {
         heart: Heart,
         attractOrb: AttractOrb,
+        basicChest: BasicChest,
+        reinforcedChest: ReinforcedChest,
+        legendaryChest: LegendaryChest,
+    }
+    static ARTIFACTS = {
+        ...BasicArtifacts,
     }
 
     static playerColor = "blue";

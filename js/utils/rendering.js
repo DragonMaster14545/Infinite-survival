@@ -93,4 +93,26 @@ export default class Rendering {
         // inner core
         Rendering.renderCircle(ctx, center, innerRadius, color);
     }
+
+    static renderChest(ctx, center, size, color = "#8B4513") {
+        const lidHeight = size * 0.4;
+        const bodyHeight = size * 0.6;
+        const width = size;
+
+        ctx.fillStyle = color;
+        ctx.fillRect(center.x - width / 2, center.y - bodyHeight / 2 + lidHeight / 2, width, bodyHeight);
+
+        const lidColor = "#5C3317";
+        ctx.fillStyle = lidColor;
+        ctx.fillRect(center.x - width / 2, center.y - size / 2, width, lidHeight);
+
+        const lockWidth = size * 0.15;
+        const lockHeight = size * 0.25;
+        ctx.fillStyle = "#FFD700";
+        ctx.fillRect(center.x - lockWidth / 2, center.y + lidHeight / 2 - lockHeight / 2, lockWidth, lockHeight / 1.5);
+
+        ctx.beginPath();
+        ctx.arc(center.x, center.y + lidHeight / 2, lockWidth / 4, 0, Math.PI * 2);
+        ctx.fill();
+    }
 }

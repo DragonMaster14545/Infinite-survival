@@ -1,5 +1,4 @@
 Actual Content and making the game fun
-- Add artifacts and artifact chests, multiple chest tiers, luck attribute
 - Add artifact synergies
 - Add spell fusions
 - Make collected orbs a currency for a randomly spawning trader

@@ -68,6 +68,9 @@ export default class Pickup extends SaveableObject {
             case "orb":
                 Rendering.renderOrb(ctx, screenPos, this.size, this.color);
                 break;
+            case "chest":
+                Rendering.renderChest(ctx, screenPos, this.size, this.color);
+                break;
         }
     }
 }
