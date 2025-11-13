@@ -1,6 +1,6 @@
 Actual Content and making the game fun
-- More enemy types
 - Bosses after certain periods of time
+- Minibosses with special abilities like splitting on death, healing self, healing nearby enemies, explosion on death
 - Add artifacts and artifact chests
 - Add artifact synergies
 - Add spell fusions
