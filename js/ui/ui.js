@@ -1,4 +1,7 @@
 import { startRound } from "../games/bullet_heaven/bullet_heaven_main.js";
+import { reset } from "../main.js";
+import { renderUpgradesMenu } from "../games/global/ui/upgrades_menu.js";
+import Globals from "../globals.js";
 
 let uiElements = {};
 
@@ -29,8 +32,28 @@ export function renderMainMenu() {
     startButton.id = "start-button";
     startButton.textContent = "Start Game";
     startButton.onclick = () => {
-        game.innerHTML = "";
         startRound();
     };
     menuContent.appendChild(startButton);
+
+    if (Globals.instance.player.beatBulletHeaven) {
+        const upgradesButton = document.createElement("button");
+        upgradesButton.id = "upgrades-button";
+        upgradesButton.textContent = "Upgrades";
+        upgradesButton.onclick = () => {
+            renderUpgradesMenu();
+        };
+        menuContent.appendChild(upgradesButton);
+    }
+
+    const resetButton = document.createElement("button");
+    resetButton.id = "reset-button";
+    resetButton.textContent = "Reset Game";
+    resetButton.onclick = () => {
+        if (confirm("Are you sure you want to reset your game?")) {
+            reset();
+            renderMainMenu();
+        }
+    };
+    game.appendChild(resetButton);
 }

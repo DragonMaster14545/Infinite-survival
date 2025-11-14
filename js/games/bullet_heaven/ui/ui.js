@@ -1,5 +1,6 @@
 import BulletHeavenGlobals from "../bullet_heaven_globals.js";
-import { startRound } from "../bullet_heaven_main.js";
+import { startRound, victory } from "../bullet_heaven_main.js";
+import { renderMainMenu } from "../../../ui/ui.js";
 import Strings from "../../../utils/strings.js";
 import BulletHeavenConstants from "../bullet_heaven_constants.js";
 import OS from "../../../utils/os.js";
@@ -98,6 +99,9 @@ export function renderUi() {
     const pauseIcon = document.createElement("span");
     pauseIcon.textContent = "pause";
     pauseIcon.className = "game-speed-icon";
+    if (OS.isMobile()) {
+        pauseIcon.className += " big";
+    }
     gameSpeedContainer.appendChild(pauseIcon);
     pauseIcon.onclick = () => {
         BulletHeavenConstants.gameSpeedMultiplier = 0;
@@ -107,6 +111,9 @@ export function renderUi() {
     const playIcon = document.createElement("span");
     playIcon.textContent = "play_arrow";
     playIcon.className = "game-speed-icon";
+    if (OS.isMobile()) {
+        playIcon.className += " big";
+    }
     gameSpeedContainer.appendChild(playIcon);
     playIcon.onclick = () => {
         BulletHeavenConstants.gameSpeedMultiplier = 1;
@@ -116,6 +123,9 @@ export function renderUi() {
     const fastForwardIcon = document.createElement("span");
     fastForwardIcon.textContent = "fast_forward";
     fastForwardIcon.className = "game-speed-icon";
+    if (OS.isMobile()) {
+        fastForwardIcon.className += " big";
+    }
     gameSpeedContainer.appendChild(fastForwardIcon);
     fastForwardIcon.onclick = () => {
         BulletHeavenConstants.gameSpeedMultiplier = 2;
@@ -223,6 +233,7 @@ export function renderGameOverScreen() {
     uiElements = {};
 
     const player = BulletHeavenGlobals.instance.player;
+    const didWin = player.timeRunning >= BulletHeavenGlobals.instance.player.attributes.getValue(["firstVictoryMilestoneSeconds"])*1000;
 
     const overlay = document.createElement("div");
     overlay.id = "game-over-overlay";
@@ -232,6 +243,11 @@ export function renderGameOverScreen() {
     title.id = "game-over-title";
     title.textContent = "Game Over";
     overlay.appendChild(title);
+    if (didWin) {
+        title.textContent = "Victory!";
+        title.classList.add("victory");
+        victory();
+    }
 
     // Stats container
     const statsContainer = document.createElement("div");

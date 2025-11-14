@@ -108,8 +108,12 @@ export default class Spell extends SaveableObject {
                 output += "\nAllows you to pick evolutions"
             }
         }
+
         if (output.startsWith("\n")) {
             output = output.slice(1);
+        }
+        if (level == 1) {
+            output = this.description+"\n\n"+output;
         }
         return output;
     }

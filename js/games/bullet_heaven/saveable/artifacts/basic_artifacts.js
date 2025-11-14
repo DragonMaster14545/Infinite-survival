@@ -15,6 +15,7 @@ const config = {
         description: "An old book",
         rarity: Artifact.Rarity.COMMON,
         weight: commonWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["xpMultiplier"], AttributeModifier.TYPE.MULTIPLY, 1.2)],
     },
     attractionOrb: {
@@ -22,6 +23,7 @@ const config = {
         description: "An attraction orb",
         rarity: Artifact.Rarity.COMMON,
         weight: commonWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["attractionRange"], AttributeModifier.TYPE.MULTIPLY, 1.2)],
     },
     healthCrystal: {
@@ -29,6 +31,7 @@ const config = {
         description: "A health crystal",
         rarity: Artifact.Rarity.COMMON,
         weight: commonWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["maxHealth"], AttributeModifier.TYPE.ADD, 10)],
     },
     healingWater: {
@@ -36,6 +39,7 @@ const config = {
         description: "Healing water",
         rarity: Artifact.Rarity.COMMON,
         weight: commonWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["healthRegeneration"], AttributeModifier.TYPE.ADD, 0.1)],
     },
     heartAmplifier: {
@@ -43,6 +47,7 @@ const config = {
         description: "Heart amplifier",
         rarity: Artifact.Rarity.COMMON,
         weight: commonWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["heartHealingAmount"], AttributeModifier.TYPE.MULTIPLY, 1.5)],
     },
     marbles: {
@@ -50,6 +55,7 @@ const config = {
         description: "Marbles",
         rarity: Artifact.Rarity.COMMON,
         weight: commonWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["spellStats", "satelite", "projectileCount"], AttributeModifier.TYPE.ADD, 1)],
     },
     magicWand: {
@@ -57,6 +63,7 @@ const config = {
         description: "Magic wand",
         rarity: Artifact.Rarity.COMMON,
         weight: commonWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["spellStats", "magicMissile", "damage"], AttributeModifier.TYPE.MULTIPLY, 1.2)],
     },
     battery: {
@@ -64,6 +71,7 @@ const config = {
         description: "Battery",
         rarity: Artifact.Rarity.COMMON,
         weight: commonWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["spellStats", "electricZone", "range"], AttributeModifier.TYPE.MULTIPLY, 1.2)],
     },
     tome: {
@@ -71,6 +79,7 @@ const config = {
         description: "Tome",
         rarity: Artifact.Rarity.COMMON,
         weight: commonWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["generalSpellStats", "cooldown"], AttributeModifier.TYPE.MULTIPLY, 0.95)],
     },
     amplifier: {
@@ -78,6 +87,7 @@ const config = {
         description: "Amplifier",
         rarity: Artifact.Rarity.COMMON,
         weight: commonWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["generalSpellStats", "damage"], AttributeModifier.TYPE.MULTIPLY, 1.1)],
     },
     //Uncommon
@@ -86,6 +96,7 @@ const config = {
         description: "Leather armor",
         rarity: Artifact.Rarity.UNCOMMON,
         weight: uncommonWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["armor"], AttributeModifier.TYPE.ADD, 0.2)],
     },
     featherShoes: {
@@ -93,6 +104,7 @@ const config = {
         description: "Feather shoes",
         rarity: Artifact.Rarity.UNCOMMON,
         weight: uncommonWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["evasion"], AttributeModifier.TYPE.ADD, 0.05)],
     },
     leatherBoots: {
@@ -100,6 +112,7 @@ const config = {
         description: "Leather boots",
         rarity: Artifact.Rarity.UNCOMMON,
         weight: uncommonWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["speed"], AttributeModifier.TYPE.MULTIPLY, 1.15)],
     },
     heartFinder: {
@@ -107,6 +120,7 @@ const config = {
         description: "Heart finder",
         rarity: Artifact.Rarity.UNCOMMON,
         weight: uncommonWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["pickupStats","heart","spawnTime"], AttributeModifier.TYPE.MULTIPLY, 0.8)],
     },
     attractOrbFinder: {
@@ -114,6 +128,7 @@ const config = {
         description: "Attract orb finder",
         rarity: Artifact.Rarity.UNCOMMON,
         weight: uncommonWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["pickupStats","attractOrb","spawnTime"], AttributeModifier.TYPE.MULTIPLY, 0.8)],
     },
     flameCrystals: {
@@ -121,6 +136,7 @@ const config = {
         description: "Flame crystals",
         rarity: Artifact.Rarity.UNCOMMON,
         weight: uncommonWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["spellStats", "dragonsBreath", "projectileCount"], AttributeModifier.TYPE.ADD, 5)],
     },
     //Rare
@@ -129,6 +145,7 @@ const config = {
         description: "Clover",
         rarity: Artifact.Rarity.RARE,
         weight: rareWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["artifactLuck"], AttributeModifier.TYPE.ADD, 0.5)],
     },
     professorsHat: {
@@ -136,6 +153,7 @@ const config = {
         description: "Professor's Hat",
         rarity: Artifact.Rarity.RARE,
         weight: rareWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["levelUpOptionsChance"], AttributeModifier.TYPE.ADD, 0.25)],
     },
     magicBook: {
@@ -143,6 +161,7 @@ const config = {
         description: "Magic Book",
         rarity: Artifact.Rarity.RARE,
         weight: rareWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["xpMultiplier"], AttributeModifier.TYPE.MULTIPLY, 1.5)],
     },
     magnet: {
@@ -150,6 +169,7 @@ const config = {
         description: "Magnet",
         rarity: Artifact.Rarity.RARE,
         weight: rareWeight,
+        maxAmount: -1,
         attributeImprovements: [
             new AttributeImprovement().loadAdvanced(["attractionRange"], AttributeModifier.TYPE.MULTIPLY, 1.5),
             new AttributeImprovement().loadAdvanced(["attractionForce"], AttributeModifier.TYPE.MULTIPLY, 1.2)
@@ -160,6 +180,7 @@ const config = {
         description: "Health Core",
         rarity: Artifact.Rarity.RARE,
         weight: rareWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["maxHealth"], AttributeModifier.TYPE.ADD, 30)],
     },
     ironArmor: {
@@ -167,6 +188,7 @@ const config = {
         description: "Iron Armor",
         rarity: Artifact.Rarity.RARE,
         weight: rareWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["armor"], AttributeModifier.TYPE.ADD, 0.5)],
     },
     shrinkRay: {
@@ -174,6 +196,7 @@ const config = {
         description: "Shrink Ray",
         rarity: Artifact.Rarity.RARE,
         weight: rareWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["size"], AttributeModifier.TYPE.MULTIPLY, 0.75)],
     },
     ironBoots: {
@@ -181,6 +204,7 @@ const config = {
         description: "Iron Boots",
         rarity: Artifact.Rarity.RARE,
         weight: rareWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["speed"], AttributeModifier.TYPE.MULTIPLY, 1.4)],
     },
     slowRay: {
@@ -188,6 +212,7 @@ const config = {
         description: "Slow Ray",
         rarity: Artifact.Rarity.RARE,
         weight: rareWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["enemyStats", "speed"], AttributeModifier.TYPE.MULTIPLY, 0.9)],
     },
     //Epic
@@ -196,6 +221,7 @@ const config = {
         description: "Effect amplifier",
         rarity: Artifact.Rarity.EPIC,
         weight: epicWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["generalSpellStats", "effectMultiplier"], AttributeModifier.TYPE.MULTIPLY, 1.2)],
     },
     effectLengthener: {
@@ -203,6 +229,7 @@ const config = {
         description: "Effect lengthener",
         rarity: Artifact.Rarity.EPIC,
         weight: epicWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["generalSpellStats", "effectDuration"], AttributeModifier.TYPE.MULTIPLY, 1.2)],
     },
     electroMagnet: {
@@ -210,6 +237,7 @@ const config = {
         description: "Electro magnet",
         rarity: Artifact.Rarity.EPIC,
         weight: epicWeight,
+        maxAmount: -1,
         attributeImprovements: [
             new AttributeImprovement().loadAdvanced(["attractionRange"], AttributeModifier.TYPE.MULTIPLY, 1.75),
             new AttributeImprovement().loadAdvanced(["attractionForce"], AttributeModifier.TYPE.MULTIPLY, 1.5)
@@ -220,6 +248,7 @@ const config = {
         description: "Phoenix feather",
         rarity: Artifact.Rarity.EPIC,
         weight: epicWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["healthRegeneration"], AttributeModifier.TYPE.ADD, 0.25)],
     },
     healingOrb: {
@@ -227,6 +256,7 @@ const config = {
         description: "Healing orb",
         rarity: Artifact.Rarity.EPIC,
         weight: epicWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["healingEfficiency"], AttributeModifier.TYPE.MULTIPLY, 1.25)],
     },
     thornsArmor: {
@@ -234,6 +264,7 @@ const config = {
         description: "Thorns armor",
         rarity: Artifact.Rarity.EPIC,
         weight: epicWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["damageReflection"], AttributeModifier.TYPE.ADD, 0.25)],
     },
     //Legendary
@@ -242,6 +273,7 @@ const config = {
         description: "Chance manipulator",
         rarity: Artifact.Rarity.LEGENDARY,
         weight: legendaryWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["levelUpOptionsChanceForOwned"], AttributeModifier.TYPE.ADD, 0.2)],
     },
     steelArmor: {
@@ -249,6 +281,7 @@ const config = {
         description: "Steel armor",
         rarity: Artifact.Rarity.LEGENDARY,
         weight: legendaryWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["armor"], AttributeModifier.TYPE.ADD, 1)],
     },
     binoculars: {
@@ -256,6 +289,7 @@ const config = {
         description: "Binoculars",
         rarity: Artifact.Rarity.LEGENDARY,
         weight: legendaryWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["visionRange"], AttributeModifier.TYPE.ADD, 0.25)],
     },
     steelBoots: {
@@ -263,6 +297,7 @@ const config = {
         description: "Steel boots",
         rarity: Artifact.Rarity.LEGENDARY,
         weight: legendaryWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["speed"], AttributeModifier.TYPE.MULTIPLY, 1.6)],
     },
     luckManipulator: {
@@ -270,6 +305,7 @@ const config = {
         description: "Luck manipulator",
         rarity: Artifact.Rarity.LEGENDARY,
         weight: legendaryWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["artifactLuck"], AttributeModifier.TYPE.ADD, 1)],
     },
     enemyRegulator: {
@@ -277,6 +313,7 @@ const config = {
         description: "Enemy regulator",
         rarity: Artifact.Rarity.LEGENDARY,
         weight: legendaryWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["secondsToDoubleEnemyStats"], AttributeModifier.TYPE.MULTIPLY, 1.1)],
     },
     enemySpawnPreventer: {
@@ -284,6 +321,7 @@ const config = {
         description: "Enemy spawn preventer",
         rarity: Artifact.Rarity.LEGENDARY,
         weight: legendaryWeight,
+        maxAmount: -1,
         attributeImprovements: [new AttributeImprovement().loadAdvanced(["secondsToDoubleEnemySpawnChance"], AttributeModifier.TYPE.MULTIPLY, 1.1)],
     },
 }

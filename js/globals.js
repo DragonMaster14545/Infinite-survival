@@ -1,4 +1,5 @@
 import Keyboard from "./input/keyboard.js";
+import GlobalPlayer from "./games/global/saveable/global_player.js";
 
 export default class Globals {
     /** @type {Globals} */
@@ -6,6 +7,16 @@ export default class Globals {
 
     /** @type {Keyboard} */
     keyboard = null;
+
+    /** @type {GlobalPlayer} */
+    player = null;
+
+    load(data) {
+        this.player = new GlobalPlayer().load(data);
+    }
+    save() {
+        return this.player.save()
+    }
 }
 
 if (!Globals.instance) {

@@ -1,7 +1,9 @@
+import OmegaNum from "../../lib/OmegaNum.js";
+import RewardCurrency from "../global/rewards/reward_currency.js";
 import BulletHeavenConstants from "./bullet_heaven_constants.js";
 import BulletHeavenGlobals from "./bullet_heaven_globals.js";
 import BulletHeavenPlayer from "./saveable/bullet_heaven_player.js";
-import { renderUi, updateUi } from "./ui/ui.js";
+import { renderUi, updateUi, renderGameOverScreen } from "./ui/ui.js";
 
 export async function startRound() {
     const game = document.getElementById("game");
@@ -19,7 +21,8 @@ export async function startRound() {
 
     BulletHeavenGlobals.instance.player = new BulletHeavenPlayer().load({}).fillHealth();
     renderUi();
-    for (let i = 0; i < BulletHeavenConstants.startLevel; i++) {
+    const startLevel = BulletHeavenGlobals.instance.player.attributes.getValue(["startLevel"]);
+    for (let i = 0; i < startLevel; i++) {
         await BulletHeavenGlobals.instance.player.levelUp();
     }
 
@@ -94,4 +97,14 @@ export function update() {
 
 export function tick(delta) {
     BulletHeavenGlobals.instance.player.tick(delta);
+}
+
+export function victory() {
+    BulletHeavenGlobals.instance.player.beatBulletHeaven = true;
+    let currencyAmount = OmegaNum(1);
+    for (let i = 1; i < BulletHeavenGlobals.instance.player.attributes.getValue(["victoryMilestonesAmount"]); i++) {
+        if (!(BulletHeavenGlobals.instance.player.timeRunning >= (BulletHeavenGlobals.instance.player.attributes.getValue(["firstVictoryMilestoneSeconds"]) + (i)*BulletHeavenGlobals.instance.player.attributes.getValue(["victoryMilestoneDurationIncreasePerMilestone"]))*1000)) break;
+        currencyAmount = currencyAmount.add(OmegaNum(1).mul(BulletHeavenGlobals.instance.player.attributes.getValue(["victoryMilestoneCurrencyMultiplierPerMilestone"]).pow(i)));
+    }
+    new RewardCurrency("bulletHeavenTokens", currencyAmount).claim();
 }

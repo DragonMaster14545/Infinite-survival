@@ -10,7 +10,7 @@ export class Attributes {
         this.owner = owner;
     }
 
-    async recreate() {
+    recreate() {
         this.attributes = {};
         //This should return me a dictionary, each value should be a dictionary with either a baseValue key or a subAttributes key, which is another dictionary.
         //It may also optionally include a name key, which is a string.
@@ -98,7 +98,7 @@ export class Attribute {
         } else {
             this.baseValue = data.baseValue === undefined ? 0 : data.baseValue;
             if (this.baseValue !== data.baseValue) {
-                console.warn("Attribute base value changed from " + data.baseValue + " to " + this.baseValue);
+                console.warn("Attribute base value of '" + this.name + "' changed from " + data.baseValue + " to " + this.baseValue);
             }
             if (this.baseValue instanceof OmegaNum) {
                 this.baseValue = this.baseValue.clone();

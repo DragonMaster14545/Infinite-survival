@@ -222,6 +222,12 @@ export default class BulletHeavenPlayer extends SaveableObject {
             secondsToDoubleEnemySpawnChance: {baseValue: 7.5*60, name: "Seconds To Double Enemy Spawn Chance"},
             secondsPerBoss: {baseValue: 5*60, name: "Seconds Per Boss"},
             secondsPerMiniboss: {baseValue: 3*60, name: "Seconds Per Miniboss"},
+
+            victoryMilestonesAmount: {baseValue: 3, name: "Victory Milestones Amount"},
+            firstVictoryMilestoneSeconds: {baseValue: 20*60, name: "First Victory Milestone Seconds"},
+            victoryMilestoneDurationIncreasePerMilestone: {baseValue: 5*60, name: "Victory Milestone Duration Increase Per Milestone"},
+            victoryMilestoneCurrencyMultiplierPerMilestone: {baseValue: OmegaNum(2), name: "Victory Milestone Currency Multiplier Per Milestone"},
+            startLevel: {baseValue: 1, name: "Start Level"},
         }
     }
 
@@ -260,6 +266,24 @@ export default class BulletHeavenPlayer extends SaveableObject {
                     }
                 }
                 break;
+            case "globalAttributes":
+                const addRecursively = (attribute,currentPath = ["bulletHeavenAttributes"]) => {
+                    for (let key of Object.keys(attribute)) {
+                        const newPath = [...currentPath, key]
+                        if (Object.keys(attribute[key].subAttributes).length > 0) {
+                            addRecursively(attribute[key].subAttributes, newPath);
+                        } else {
+                            const sourceModifiers = Globals.instance.player.attributes.getAttribute(newPath).modifiers;
+                            for (let sourceModifier of sourceModifiers) {
+                                this.attributes.addModifier(newPath.slice(1), sourceModifier, source);
+                            }
+                        }
+                    }
+                }
+                if (Globals.instance.player) {
+                    addRecursively(this.attributes.attributes);
+                }
+                break;
         }
     }
 
@@ -272,6 +296,9 @@ export default class BulletHeavenPlayer extends SaveableObject {
             //Actual stats added by spell levels and passive spells
             "spells",
             "artifacts",
+            //Stats from global attributes. Here we use a hack of just using all modifiers from the global attributes,
+            //because its simply the simplest way to get the buffs over reliably without overwriting any values
+            "globalAttributes",
         ]
     }
 
@@ -281,17 +308,17 @@ export default class BulletHeavenPlayer extends SaveableObject {
     }
 
     tick(delta) {
-        for (let enemy of [...this.enemies]) {
-            enemy.tick(delta);
+        for (let i = this.enemies.length-1; i >= 0; i--) {
+            this.enemies[i].tick(delta);
         }
-        for (let projectile of [...this.projectiles]) {
-            projectile.tick(delta);
+        for (let i = this.projectiles.length-1; i >= 0; i--) {
+            this.projectiles[i].tick(delta);
         }
-        for (let xpOrb of [...this.xpOrbs]) {
-            xpOrb.tick(delta);
+        for (let i = this.xpOrbs.length-1; i >= 0; i--) {
+            this.xpOrbs[i].tick(delta);
         }
-        for (let pickup of [...this.pickups]) {
-            pickup.tick(delta);
+        for (let i = this.pickups.length-1; i >= 0; i--) {
+            this.pickups[i].tick(delta);
         }
         for (let spell of Object.values(this.spells)) {
             if (!(spell.level > 0)) continue;

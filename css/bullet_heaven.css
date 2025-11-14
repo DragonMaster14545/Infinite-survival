@@ -141,6 +141,9 @@
     user-select: none;
     transition: color 0.2s, transform 0.2s;
 }
+.game-speed-icon.big {
+    font-size: 64px;
+}
 
 .game-speed-icon:hover {
     color: white;
@@ -183,6 +186,9 @@
     text-align: center;
     color: #ff5555;
     text-shadow: 2px 2px 5px #000;
+}
+#game-over-title.victory {
+    color: #55ff55;
 }
 
 #game-over-stats {

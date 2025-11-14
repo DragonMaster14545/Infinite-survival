@@ -1,0 +1,171 @@
+/* Upgrades menu */
+
+/* Main */
+#upgradesMenuDiv {
+    width: 100%;
+    height: 100%;
+    display: flex;
+}
+
+#upgradesMenuDiv.computer {
+    flex-direction: row;
+}
+
+#upgradesMenuDiv.mobile {
+    flex-direction: column;
+    position: relative;
+}
+
+/* Category selection (desktop) */
+#categorySelection.computer {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 25%;
+    gap: 10px;
+}
+
+#categorySelection.computer > button {
+    width: 100%;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: 0.2s;
+    font-size: 0.8rem;
+}
+
+/* Selected button indicator */
+.categoryButton.selected {
+    outline: 3px solid #fff;
+}
+
+/* Category selection (mobile) */
+#categorySelection.mobile {
+    width: 100%;
+    padding: 8px;
+}
+
+#categorySelection.mobile select {
+    width: 100%;
+    padding: 12px;
+    background: #333;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 1.1rem;
+}
+
+/* Currencies (desktop) */
+#currencies.computer {
+    width: 20%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#currencies.computer > div {
+    width: 100%;
+    border-radius: 6px;
+    text-align: center;
+}
+
+/* Currencies (mobile) */
+#currencies.mobile {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 15%;
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    overflow-y: auto;
+    padding: 8px;
+    gap: 8px;
+}
+
+#currencies.mobile > div {
+    flex: 0 0 auto;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 1.1rem;
+    white-space: nowrap;
+}
+
+/* Push upgrade menu above fixed bar */
+.mobile #upgradeMenu {
+    margin-bottom: 15%;
+}
+
+/* Upgrade menu (grid-like flex) */
+
+#upgradeMenu {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    overflow-y: auto;
+
+    align-items: flex-start;
+    align-content: flex-start;
+
+    padding: 10px;
+}
+
+#upgradeMenu.computer {
+    width: 55%;
+}
+
+/* Cards */
+#upgradeMenu > div {
+    background: #222;
+    padding: 14px;
+    border: 3px solid #666;
+    border-radius: 8px;
+
+    flex: 1 1 260px;
+    max-width: 340px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Colors depending on state */
+#upgradeMenu > div.started  { border-color: #2ecc71; }
+#upgradeMenu > div.maxed    { border-color: #000; }
+#upgradeMenu > div.canBuy   { background: #444; }
+
+/* Title */
+#upgradeMenu .upgradeName {
+    font-size: 1.25rem;
+    font-weight: bold;
+}
+
+/* Buttons inside upgrades */
+.upgradeButton {
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    background: #008cff;
+    color: white;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.upgradeButton:disabled {
+    background: #444;
+    cursor: not-allowed;
+}
+
+/* Back button */
+#backButton {
+    padding: 12px;
+    background: #c0392b;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    width: 100%;
+}

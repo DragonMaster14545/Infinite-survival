@@ -94,7 +94,6 @@ export default class BulletHeavenConstants {
     static baseTickTimeout = 50;
     static baseSpawnChance = 0.25;
     static maxProjectilePositionsToKeep = 100;
-    static startLevel = 1;
     static firstSpellOptions = [
         "magicMissile", "electricZone", "lightningStrike", "fireball", "spirit"
     ];
