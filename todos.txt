@@ -4,3 +4,6 @@ Actual Content and making the game fun:
 - Add spell fusions
 - Make collected orbs a currency for a randomly spawning trader
 - Add special enemies like splitting on death, healing self, healing nearby enemies, explosion on death
+
+Content after the bullet heaven game was beaten:
+- Second game: Poker rpg

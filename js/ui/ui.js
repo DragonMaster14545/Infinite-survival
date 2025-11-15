@@ -2,6 +2,7 @@ import { startRound } from "../games/bullet_heaven/bullet_heaven_main.js";
 import { reset } from "../main.js";
 import { renderUpgradesMenu } from "../games/global/ui/upgrades_menu.js";
 import Globals from "../globals.js";
+import { renderChangelog, version } from "./changelog.js";
 
 let uiElements = {};
 
@@ -56,4 +57,12 @@ export function renderMainMenu() {
         }
     };
     game.appendChild(resetButton);
+
+    const versionLabel = document.createElement("p");
+    versionLabel.textContent = `Version ${version} (Click to view changelog)`;
+    versionLabel.className = "version-label";
+    versionLabel.onclick = () => {
+        renderChangelog();
+    };
+    game.appendChild(versionLabel);
 }
