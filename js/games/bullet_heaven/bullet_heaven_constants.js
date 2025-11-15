@@ -32,6 +32,9 @@ import BasicChest from "./saveable/pickups/chests/basic_chest.js";
 import ReinforcedChest from "./saveable/pickups/chests/reinforced_chest.js";
 import LegendaryChest from "./saveable/pickups/chests/legendary_chest.js";
 import BasicArtifacts from "./saveable/artifacts/basic_artifacts.js";
+import TemporaryMoreDamageGiver from "./saveable/pickups/temporary_buff_givers/temporary_more_damage_giver.js";
+import TemporaryMoreSpeedGiver from "./saveable/pickups/temporary_buff_givers/temporary_more_speed_giver.js";
+import TemporaryImmunityGiver from "./saveable/pickups/temporary_buff_givers/temporary_immunity_giver.js";
 
 export default class BulletHeavenConstants {
     static SPELLS = {
@@ -84,6 +87,9 @@ export default class BulletHeavenConstants {
         basicChest: BasicChest,
         reinforcedChest: ReinforcedChest,
         legendaryChest: LegendaryChest,
+        temporaryMoreDamageGiver: TemporaryMoreDamageGiver,
+        temporaryMoreSpeedGiver: TemporaryMoreSpeedGiver,
+        temporaryImmunityGiver: TemporaryImmunityGiver,
     }
     static ARTIFACTS = {
         ...BasicArtifacts,

@@ -91,9 +91,14 @@ export function renderUi() {
 
 
     //Game speed control in top left
+    const topLeftContainer = document.createElement("div");
+    topLeftContainer.id = "top-left-container";
+    uiDiv.appendChild(topLeftContainer);
+    uiElements.topLeftContainer = topLeftContainer;
+
     const gameSpeedContainer = document.createElement("div");
     gameSpeedContainer.id = "game-speed-container";
-    uiDiv.appendChild(gameSpeedContainer);
+    topLeftContainer.appendChild(gameSpeedContainer);
     uiElements.gameSpeedContainer = gameSpeedContainer;
 
     const pauseIcon = document.createElement("span");
@@ -131,6 +136,12 @@ export function renderUi() {
         BulletHeavenConstants.gameSpeedMultiplier = 2;
     };
     uiElements.fastForwardIcon = fastForwardIcon;
+
+    //Temporary buffs overview below speed control
+    const temporaryBuffsContainer = document.createElement("div");
+    temporaryBuffsContainer.id = "temporary-buffs-container";
+    topLeftContainer.appendChild(temporaryBuffsContainer);
+    uiElements.temporaryBuffsContainer = temporaryBuffsContainer;
 
 
     //Joystick if on mobile
@@ -185,6 +196,16 @@ export function updateUi() {
         uiElements.playIcon.classList.add("active");
     } else {
         uiElements.fastForwardIcon.classList.add("active");
+    }
+
+    //Temporary buffs
+    uiElements.temporaryBuffsContainer.innerHTML = "";
+    uiElements.temporaryBuffsContainer.style.display = player.temporaryBuffs.length > 0 ? "" : "none";
+    for (let temporaryBuff of player.temporaryBuffs) {
+        const temporaryBuffContainer = document.createElement("div");
+        temporaryBuffContainer.id = "temporary-buff";
+        temporaryBuffContainer.textContent = Strings.formatTime(temporaryBuff.duration*1000) + " " + temporaryBuff.getData().name;
+        uiElements.temporaryBuffsContainer.appendChild(temporaryBuffContainer);
     }
 }
 

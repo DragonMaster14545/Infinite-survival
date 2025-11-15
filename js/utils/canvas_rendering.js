@@ -115,4 +115,21 @@ export default class CanvasRendering {
         ctx.arc(center.x, center.y + lidHeight / 2, lockWidth / 4, 0, Math.PI * 2);
         ctx.fill();
     }
+
+    static renderStar(ctx, center, size, color) {
+        const points = 5;
+        const innerRadius = size / 2;
+        const outerRadius = size;
+        const angle = (Math.PI * 2) / points;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        for (let i = 0; i < points * 2; i++) {
+            const radius = i % 2 === 0 ? innerRadius : outerRadius;
+            const x = center.x + Math.cos(angle * i) * radius;
+            const y = center.y + Math.sin(angle * i) * radius;
+            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+    }
 }

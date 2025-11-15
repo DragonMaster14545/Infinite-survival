@@ -11,6 +11,7 @@ import OmegaNum from "../../../lib/OmegaNum.js";
 import {renderChoiceMenu} from "../ui/ui.js";
 import Artifact from "./artifacts/artifact.js";
 import Globals from "../../../globals.js";
+import TemporaryBuff from "./temporary_buff.js";
 
 export default class BulletHeavenPlayer extends SaveableObject {
     /** @type Attributes */
@@ -38,6 +39,8 @@ export default class BulletHeavenPlayer extends SaveableObject {
     secondsSinceLastMiniboss = 0;
     /** @type {Object<string, Artifact>} */
     artifacts = {}
+    /** @type {TemporaryBuff[]} */
+    temporaryBuffs = []
 
     enemies = []
     projectiles = []
@@ -78,14 +81,18 @@ export default class BulletHeavenPlayer extends SaveableObject {
             enemiesKilled: data.stats?.enemiesKilled || 0,
             projectilesShot: data.stats?.projectilesShot || 0,
         }
-        for (let key of Object.keys(BulletHeavenConstants.PICKUPS)) {
-            this.pickupsTimeSinceLastSpawn[key] = data.pickupsTimeSinceLastSpawn?.[key] || 0;
-        }
         this.secondsSinceLastBoss = data.secondsSinceLastBoss || 0;
         this.secondsSinceLastMiniboss = data.secondsSinceLastMiniboss || 0;
+        this.temporaryBuffs = (data.temporaryBuffs || []).map(temporaryBuff => new TemporaryBuff().load(temporaryBuff));
+
 
         this.attributes = new Attributes(this);
         this.attributes.recreate();
+
+
+        for (let key of Object.keys(BulletHeavenConstants.PICKUPS)) {
+            this.pickupsTimeSinceLastSpawn[key] = data.pickupsTimeSinceLastSpawn?.[key] || (new BulletHeavenConstants.PICKUPS[key]().spawnOffsetPercentage * this.attributes.getValue(["pickupStats", key, "spawnTime"]));
+        }
 
         return this;
     }
@@ -125,6 +132,7 @@ export default class BulletHeavenPlayer extends SaveableObject {
             pickupsTimeSinceLastSpawn: this.pickupsTimeSinceLastSpawn,
             secondsSinceLastBoss: this.secondsSinceLastBoss,
             secondsSinceLastMiniboss: this.secondsSinceLastMiniboss,
+            temporaryBuffs: this.temporaryBuffs.map(temporaryBuff => temporaryBuff.save()),
         }
     }
 
@@ -183,6 +191,14 @@ export default class BulletHeavenPlayer extends SaveableObject {
             }, name: instance.name}
         }
 
+        let temporaryBuffsStats = {}
+        for (let type of Object.keys(TemporaryBuff.temporaryBuffs)) {
+            temporaryBuffsStats[type] = {subAttributes: {
+                duration: {baseValue: TemporaryBuff.temporaryBuffs[type].defaultDuration, name: TemporaryBuff.temporaryBuffs[type].name + " Duration"},
+                multiplier: {baseValue: TemporaryBuff.temporaryBuffs[type].baseMultiplier, name: TemporaryBuff.temporaryBuffs[type].name + " Multiplier"},
+            }, name: TemporaryBuff.temporaryBuffs[type].name}
+        }
+
         return {
             maxHealth: {baseValue: OmegaNum(10), name: "Max Health"},
             size: {baseValue: 20, name: "Size"},
@@ -195,6 +211,7 @@ export default class BulletHeavenPlayer extends SaveableObject {
             healthRegeneration: {baseValue: OmegaNum(0), name: "Health Regeneration"},
             healingEfficiency: {baseValue: 1, name: "Healing Efficiency"},
             armor: {baseValue: OmegaNum(0), name: "Armor"},
+            damageMultiplier: {baseValue: 1, name: "Damage Multiplier"},
             evasion: {baseValue: 0, name: "Evasion"},
             damageReflection: {baseValue: 0, name: "Damage Reflection"},
             visionRange: {baseValue: 1, name: "Vision Range"},
@@ -209,6 +226,7 @@ export default class BulletHeavenPlayer extends SaveableObject {
 
             elementStats: {subAttributes: elementStats, name: "Element Stats"},
             pickupStats: {subAttributes: pickupStats, name: "Pickup Stats"},
+            temporaryBuffStats: {subAttributes: temporaryBuffsStats, name: "Temporary Buff Stats"},
 
             enemyStats: {subAttributes: {
                 maxHealth: {baseValue: OmegaNum(1), name: "Enemy Max Health"},
@@ -266,6 +284,11 @@ export default class BulletHeavenPlayer extends SaveableObject {
                     }
                 }
                 break;
+            case "temporaryBuffs":
+                for (let temporaryBuff of this.temporaryBuffs) {
+                    this.attributes.addImprovements(temporaryBuff.getAttributeImprovements(), source);
+                }
+                break;
             case "globalAttributes":
                 const addRecursively = (attribute,currentPath = ["bulletHeavenAttributes"]) => {
                     for (let key of Object.keys(attribute)) {
@@ -296,6 +319,7 @@ export default class BulletHeavenPlayer extends SaveableObject {
             //Actual stats added by spell levels and passive spells
             "spells",
             "artifacts",
+            "temporaryBuffs",
             //Stats from global attributes. Here we use a hack of just using all modifiers from the global attributes,
             //because its simply the simplest way to get the buffs over reliably without overwriting any values
             "globalAttributes",
@@ -328,6 +352,18 @@ export default class BulletHeavenPlayer extends SaveableObject {
             if (!(artifact.amount > 0)) continue;
             artifact.tick(delta);
         }
+
+        let temporaryBuffsToRemove = [];
+        for (let i = this.temporaryBuffs.length-1; i >= 0; i--) {
+            if (this.temporaryBuffs[i].tick(delta)) temporaryBuffsToRemove.push(this.temporaryBuffs[i]);
+        }
+        for (let temporaryBuff of temporaryBuffsToRemove) {
+            this.temporaryBuffs.splice(this.temporaryBuffs.indexOf(temporaryBuff), 1);
+        }
+        if (temporaryBuffsToRemove.length !== 0) {
+            this.attributes.recollect();
+        }
+
         let animationsToRemove = [];
         for (let animation of this.animations) {
             if (animation.tick(delta)) animationsToRemove.push(animation);
@@ -335,6 +371,7 @@ export default class BulletHeavenPlayer extends SaveableObject {
         for (let animation of animationsToRemove) {
             this.animations.splice(this.animations.indexOf(animation), 1);
         }
+
         this.spawnTick(delta);
         this.pickupsSpawnTick(delta);
         this.moveTick(delta);
@@ -629,10 +666,16 @@ export default class BulletHeavenPlayer extends SaveableObject {
         }));
     }
 
+    addTemporaryBuff(type,duration,multiplier = 1) {
+        this.temporaryBuffs.push(new TemporaryBuff().load({type: type, duration: duration, multiplier: multiplier}));
+        this.attributes.recollect();
+    }
+
     takeDamage(damage,source,delta,canEvade = false) {
         if (canEvade && Math.random() < this.attributes.getValue(["evasion"])) {
             return;
         }
+        damage = damage.mul(this.attributes.getValue(["damageMultiplier"]))
         damage = damage.sub(this.attributes.getValue(["armor"]).mul(delta/1000))
         if (damage.lte(OmegaNum(0))) {
             return;

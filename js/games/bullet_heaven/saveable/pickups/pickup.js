@@ -9,6 +9,7 @@ export default class Pickup extends SaveableObject {
     size = 10;
     color = "black";
     defaultSpawnTime = 60*2;
+    spawnOffsetPercentage = 0;
     name = "Pickup";
 
     //Actual instance data
@@ -70,6 +71,12 @@ export default class Pickup extends SaveableObject {
                 break;
             case "chest":   
                 CanvasRendering.renderChest(ctx, screenPos, this.size, this.color);
+                break;
+            case "star":
+                CanvasRendering.renderStar(ctx, screenPos, this.size, this.color);
+                break;
+            default:
+                console.warn("Unknown pickup shape: " + this.shape);
                 break;
         }
     }

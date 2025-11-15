@@ -12,8 +12,9 @@
 }
 
 #upgradesMenuDiv.mobile {
-    flex-direction: column;
     position: relative;
+    display: grid;
+    grid-template-rows: 0fr 0fr 1fr 15vh;
 }
 
 /* Category selection (desktop) */
@@ -71,11 +72,7 @@
 
 /* Currencies (mobile) */
 #currencies.mobile {
-    position: fixed;
-    bottom: 0;
-    left: 0;
     width: 100%;
-    height: 15%;
     background: rgba(0,0,0,0.7);
     display: flex;
     flex-wrap: wrap;
@@ -91,11 +88,6 @@
     text-align: center;
     font-size: 1.1rem;
     white-space: nowrap;
-}
-
-/* Push upgrade menu above fixed bar */
-.mobile #upgradeMenu {
-    margin-bottom: 15%;
 }
 
 /* Upgrade menu (grid-like flex) */

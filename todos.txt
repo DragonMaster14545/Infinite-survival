@@ -1,5 +1,4 @@
 Actual Content and making the game fun:
-- Add pickups that buff the player, like temporary invincibility, speed or damage. For that, add a new small div below the speed control, which shows those
 - New spells: Magic circle, Arcane ray
 - Add artifact synergies
 - Add spell fusions
